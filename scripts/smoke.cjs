@@ -110,11 +110,12 @@ async function main() {
       } catch {
         continue;
       }
-      if (data.nodes.length) break;
+      // A saved activity row may appear one poll before the live snapshot.
+      if (data.nodes[0]?.live?.[0] > 0) break;
     }
     assert.ok(data.status.mock.online);
     assert.equal(data.nodes[0].profile, "client/mock");
-    assert.ok(data.nodes[0].live[0] > 0);
+    assert.ok(data.nodes[0].live?.[0] > 0, "No live upload sample within 10s");
     const page = await read(base + "/");
     for (const [, src] of page.matchAll(/<script src="([^"]+)"/g))
       assert.ok((await read(base + src)).length);
