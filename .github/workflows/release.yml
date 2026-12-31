@@ -10,6 +10,7 @@ permissions:
 jobs:
   package:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -42,15 +43,17 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
           path: dist
       - run: |
+          cp clients.example.json install.sh dist/
           cd dist
-          sha256sum ProxyScope-* > SHA256SUMS
+          sha256sum ProxyScope-* clients.example.json install.sh > SHA256SUMS
           extra=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then extra+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${extra[@]}" ProxyScope-* SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file ../RELEASE.md "${extra[@]}" ProxyScope-* clients.example.json install.sh SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}

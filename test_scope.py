@@ -16,6 +16,11 @@ class MonitorTests(unittest.TestCase):
         self.assertFalse(scope.rates(rows, prev, 10)[1])
         self.assertFalse(scope.rates(rows, {}, 2)[1])
 
+    def test_zero_elapsed(self):
+        with patch.object(scope.time, "perf_counter", return_value=1):
+            with self.assertRaisesRegex(RuntimeError, "Timer resolution"):
+                scope.transfer_rate(1024, 1)
+
     def test_two_clients(self):
         with (
             tempfile.TemporaryDirectory() as folder,
@@ -24,6 +29,7 @@ class MonitorTests(unittest.TestCase):
             patch.object(scope, "DB", Path(folder) / "test.db"),
             patch.object(scope.http.client, "HTTPSConnection") as cls,
             patch.object(scope, "get") as get,
+            patch.object(scope.time, "perf_counter", side_effect=range(8)),
         ):
             scope.init()
             c = cls.return_value

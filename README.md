@@ -4,6 +4,8 @@
 
 在本机对比代理节点的上下行、延迟与稳定性，发现线路降速。默认只读，代理、订阅、规则和 TUN 继续由原客户端管理。
 
+[下载最新版本和配置示例](https://github.com/null-object-0000/ProxyScope/releases/latest) · 预编译程序无需安装 Python。
+
 ## 快速开始
 
 Python 3.10+。通用监控只用标准库。复制 `clients.example.json` 为 `clients.local.json`，填写本机 Clash 兼容控制端地址。每个来源使用唯一、稳定的 name。secret_env 是存放密钥的环境变量名，proxy_port 是按需测速用的 HTTP 或混合端口。
@@ -65,7 +67,7 @@ python3 build.py
 
 在目标系统上构建，生成 dist/ProxyScope（Windows 为 .exe），参数与源码一致。GitHub Actions 为 Linux、Windows、macOS 构建，推送 v 开头的版本标签时创建 Release 和 SHA256SUMS。只有 Linux 提供 FlClash 写操作。
 
-有稳定版二进制发布后，Linux x64 和 macOS ARM64 可运行 `bash install.sh` 安装或更新到 ~/.local/bin。Linux 可选 `bash install.sh --auto-update` 安装每周检查的用户定时器，重启程序后使用新版本。运行 `systemctl --user disable --now proxyscope-update.timer` 关闭。预览版不参与自动更新。
+Linux x64 和 macOS ARM64 可运行 `bash install.sh` 安装或更新到 ~/.local/bin。Linux 可选 `bash install.sh --auto-update` 安装每周检查的用户定时器，重启程序后使用新版本。运行 `systemctl --user disable --now proxyscope-update.timer` 关闭。预览版不参与自动更新。
 
 Linux Docker 仅提供通用监控，使用宿主网络访问回环控制端。按需透传密钥环境变量。确保容器用户 10001 可读配置文件。
 

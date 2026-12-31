@@ -226,6 +226,13 @@ def init():
         )
 
 
+def transfer_rate(size, start):
+    elapsed = time.perf_counter() - start
+    if elapsed <= 0:
+        raise RuntimeError("Timer resolution too low for an accurate measurement")
+    return size / elapsed
+
+
 def probe(source):
     # One explicit small transfer. No selector writes or subscription access.
     port, token, pid = settings(source)
@@ -252,20 +259,20 @@ def probe(source):
             raise RuntimeError("No verified proxy route. Test skipped.")
         node = chains[0][0]
         health.reserve(budget.cost(node), "通用客户端")
-        start = time.monotonic()
+        start = time.perf_counter()
         conn.request("GET", "/__down?bytes=524288")
         r = conn.getresponse()
         if r.status != 200 or len(r.read(524289)) != 524288 or not conn.sock:
             raise RuntimeError("Incomplete download or closed tunnel")
-        down = 524288 / (time.monotonic() - start)
+        down = transfer_rate(524288, start)
         body = bytes(262144)
-        start = time.monotonic()
+        start = time.perf_counter()
         conn.request("POST", "/__up", body)
         r = conn.getresponse()
         if not 200 <= r.status < 300:
             raise RuntimeError("Upload failed")
         r.read()
-        up = 262144 / (time.monotonic() - start)
+        up = transfer_rate(262144, start)
     finally:
         conn.close()
     with closing(sqlite3.connect(DB)) as db, db:
@@ -290,7 +297,7 @@ def main():
     parser.add_argument("--port", type=int, default=9109)
     parser.add_argument("--probe", metavar="NAME")
     args = parser.parse_args()
-    sources = json.loads(args.config.read_text()) if args.config else []
+    sources = json.loads(args.config.read_text(encoding="utf-8-sig")) if args.config else []
     labels = [s["name"] for s in sources]
     if len(set(labels)) != len(labels) or "FlClash" in labels:
         parser.error("Use unique names. FlClash is reserved.")
