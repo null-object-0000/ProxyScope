@@ -62,6 +62,8 @@ func TestVerifiedProbe(t *testing.T) {
 			if e != nil {
 				return
 			}
+			// Keep loopback probes measurable even with coarse Windows timers.
+			time.Sleep(20 * time.Millisecond)
 			switch req.URL.Path {
 			case "/__down":
 				if req.URL.Query().Get("bytes") != "524288" {
