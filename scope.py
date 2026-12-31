@@ -1,6 +1,7 @@
 """Read-only network quality recorder for local Clash-compatible controllers."""
 
 import argparse
+import discovery
 import health, budget, sys
 from collections import defaultdict
 from contextlib import closing
@@ -41,13 +42,15 @@ def settings(source):
         )
     return (
         local_port(source["controller"]),
-        os.environ.get(source.get("secret_env", "")),
+        source.get("_token")
+        if "_token" in source
+        else os.environ.get(source.get("secret_env", "")),
         "client/" + source["name"],
     )
 
 
-def get(port, token, path):
-    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+def get(port, token, path, timeout=3):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
         conn.request(
             "GET", path, headers={"Authorization": "Bearer " + token} if token else {}
@@ -285,6 +288,31 @@ def probe(source):
     )
 
 
+def panel_running(port):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
+    try:
+        conn.request("GET", "/")
+        response = conn.getresponse()
+        if response.status == 200 and b"<title>ProxyScope" in response.read(2048):
+            return True
+    except ConnectionRefusedError:
+        return False
+    except (OSError, http.client.HTTPException):
+        pass
+    finally:
+        conn.close()
+    raise RuntimeError(f"端口 {port} 已被占用，请用 --port 指定其他端口。")
+
+
+def show_panel(port, launch):
+    url = f"http://127.0.0.1:{port}/"
+    print(f"ProxyScope · {url}", flush=True)
+    if launch:
+        import webbrowser
+
+        webbrowser.open(url)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--flclash", action="store_true")
@@ -292,27 +320,60 @@ def main():
         "--tools", action="store_true", help="Enable local Linux FlClash controls"
     )
     parser.add_argument("--alias", type=int)
-    parser.add_argument("--open", action="store_true")
+    parser.add_argument(
+        "--open",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Open the browser (default with automatic discovery)",
+    )
     parser.add_argument("--config", type=Path)
     parser.add_argument("--port", type=int, default=9109)
     parser.add_argument("--probe", metavar="NAME")
     args = parser.parse_args()
-    sources = json.loads(args.config.read_text(encoding="utf-8-sig")) if args.config else []
-    labels = [s["name"] for s in sources]
-    if len(set(labels)) != len(labels) or "FlClash" in labels:
-        parser.error("Use unique names. FlClash is reserved.")
-    if args.flclash:
-        sources.append("flclash")
-    if not sources:
-        parser.error("Use --flclash or --config clients.local.json")
+    auto = not (args.config or args.flclash)
+    launch = auto if args.open is None else args.open
+    if not 1 <= args.port <= 65535:
+        parser.error("Invalid panel port")
+    if auto and not args.probe:
+        try:
+            if panel_running(args.port):
+                print("已有 ProxyScope 在运行，复用现有面板。")
+                return show_panel(args.port, launch)
+        except RuntimeError as exc:
+            parser.error(str(exc))
+    if auto:
+        sources = discovery.discover(APP, settings, get)
+        args.flclash = "flclash" in sources
+        if not sources:
+            parser.error(
+                "未找到可用的本地 Clash 控制器。请启动代理客户端并开启外部控制器，或用 --config clients.local.json 指定地址和密钥环境变量。"
+            )
+        print(
+            "自动识别 · "
+            + ", ".join("FlClash" if s == "flclash" else s["name"] for s in sources),
+            flush=True,
+        )
+    else:
+        sources = (
+            json.loads(args.config.read_text(encoding="utf-8-sig"))
+            if args.config
+            else []
+        )
+        labels = [s["name"] for s in sources]
+        if len(set(labels)) != len(labels) or "FlClash" in labels:
+            parser.error("Use unique names. FlClash is reserved.")
+        if args.flclash:
+            sources.append("flclash")
+        if not sources:
+            parser.error("Use --flclash or --config clients.local.json")
     init()
     if args.probe:
         source = next(
             (x for x in sources if isinstance(x, dict) and x["name"] == args.probe),
             None,
         )
-        if not source:
-            parser.error("--probe needs a named controller with proxy_port in --config")
+        if not source or not source.get("proxy_port"):
+            parser.error("--probe needs a named controller with proxy_port")
         print(probe(source))
         return
     handler = Handler
@@ -336,13 +397,16 @@ def main():
         threading.Thread(target=alias.serve_forever, daemon=True).start()
     if args.tools:
         start()
-    if args.open:
-        import webbrowser
-
-        webbrowser.open("http://127.0.0.1:" + str(args.port) + "/")
+    print("按 Ctrl+C 停止采集。")
+    show_panel(args.port, launch)
     for source in sources:
         threading.Thread(target=monitor, args=(source,), daemon=True).start()
-    server.serve_forever()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
 
 
 if __name__ == "__main__":

@@ -22,6 +22,8 @@ if ! cmp -s "$tmp/$asset" "$dir/ProxyScope"; then
   mv -f "$tmp/$asset" "$dir/ProxyScope"
   echo "Installed $dir/ProxyScope. Restart the app to use it."
 fi
+if [[ ! -e "$dir/proxyscope" && ! -L "$dir/proxyscope" ]]; then ln -s ProxyScope "$dir/proxyscope"; fi
+echo "Run $dir/proxyscope to open the dashboard."
 if [[ ${1:-} == --auto-update && "$asset" == *Linux* ]]; then
   units="$HOME/.config/systemd/user"
   mkdir -p "$units"

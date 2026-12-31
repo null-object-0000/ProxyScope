@@ -2,6 +2,22 @@
 
 [返回下载和首次使用说明](../README.md)
 
+## 自动识别与安装
+
+在仓库根目录执行 `python3 scope.py` 可直接试用。安装 requirements.txt 中的 PyYAML 后可从 YAML 读取端口和认证信息。按下文构建后，Linux 和 macOS 可运行以下命令（确保 ~/.local/bin 在 PATH 中）。
+
+```sh
+mkdir -p ~/.local/bin
+install -m 755 dist/ProxyScope ~/.local/bin/proxyscope
+proxyscope
+```
+
+Windows 可将构建出的 ProxyScope.exe 放到 PATH 中的目录，再运行 `proxyscope`。当前发布的 v0.2.0 尚未包含自动识别。
+
+启动时会检查 Linux FlClash 偏好文件、Clash Verge、Clash Party、Mihomo 和 Clash 的常见 YAML 路径。客户端版本、目录和配置格式会影响识别。只连接本机 HTTP 控制端，使用版本和连接接口验证，同一端口只采集一次。配置之外的 9090 和 9097 探测不附带密钥。仅使用 Unix 套接字、命名管道的客户端需要先开启本地 HTTP 控制器。
+
+显式指定 `--config` 或 `--flclash` 会跳过自动识别。新增或切换客户端后需要重新启动采集进程，复用已有面板不会更改其监控范围和权限。端口冲突可用 `proxyscope --port 9110`。
+
 ## 从源码启动
 
 Python 3.10+。通用监控只用标准库。复制 `clients.example.json` 为 `clients.local.json`，填写本机 Clash 兼容控制端地址。每个来源使用唯一、稳定的 name。secret_env 是存放密钥的环境变量名，proxy_port 是按需测速用的 HTTP 或混合端口。
