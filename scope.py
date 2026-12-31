@@ -194,12 +194,26 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/quality.js":
             data = Path(__file__).with_name("quality.js").read_bytes()
             mime = "text/javascript"
-        elif self.path in ("/", "/quality"):
-            data = Path(__file__).with_name("index.html").read_bytes()
-            if self.server.tools:
-                data = data.replace(
-                    b"<!--TOOLS-->", '<a href="/nodes">节点测速</a>'.encode()
-                ).replace(b"<!--POLICY-->", b'<details id="controls"></details>')
+        elif self.path in ("/nodes", "/quality"):
+            self.send_response(302)
+            self.send_header("Location", "/#" + self.path[1:])
+            self.end_headers()
+            return
+        elif self.path in ("/", "/index.html"):
+            tools = self.server.tools
+            shell = (
+                Path(__file__)
+                .with_name("flclash_ui.html" if tools else "index.html")
+                .read_bytes()
+            )
+            panel = Path(__file__).with_name("quality-panel.html").read_bytes()
+            panel = panel.replace(
+                b"data-panel-mode", b"integrated hidden" if tools else b""
+            )
+            panel = panel.replace(
+                b"<!--POLICY-->", b'<details id="controls"></details>' if tools else b""
+            )
+            data = shell.replace(b"<!--QUALITY_PANEL-->", panel)
             mime = "text/html"
         elif self.path == "/console.js":
             data = Path(__file__).with_name("console.js").read_bytes()
@@ -323,7 +337,7 @@ def main():
     parser.add_argument(
         "--tools", action="store_true", help="Enable local Linux FlClash controls"
     )
-    parser.add_argument("--alias", type=int)
+    parser.add_argument("--alias", type=int, help=argparse.SUPPRESS)
     parser.add_argument(
         "--open",
         action=argparse.BooleanOptionalAction,
@@ -392,13 +406,11 @@ def main():
         server = ThreadingHTTPServer(("127.0.0.1", port), handler)
         server.flclash = args.flclash
         server.tools = args.tools
-        server.alias = port == args.alias
         return server
 
     server = bind(args.port)
     if args.alias:
-        alias = bind(args.alias)
-        threading.Thread(target=alias.serve_forever, daemon=True).start()
+        print("--alias 已停用，所有功能共用一个端口。")
     if args.tools:
         start()
     print("按 Ctrl+C 停止采集。")

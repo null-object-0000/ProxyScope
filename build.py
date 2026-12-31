@@ -2,7 +2,13 @@
 
 from PyInstaller.__main__ import run
 
-assets = ["index.html", "flclash_ui.html", "console.js", "quality.js"]
+assets = [
+    "index.html",
+    "quality-panel.html",
+    "flclash_ui.html",
+    "console.js",
+    "quality.js",
+]
 run(
     [
         "--onefile",

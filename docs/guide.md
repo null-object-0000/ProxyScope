@@ -37,10 +37,10 @@ python3 scope.py --config clients.local.json --probe Mihomo
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scope.py --flclash --tools --alias 9099 --open
+.venv/bin/python scope.py --flclash --tools --open
 ```
 
-- [线路质量](http://127.0.0.1:9109/quality) 可看趋势、降速、流量预算、诊断和巡检。[节点测速](http://127.0.0.1:9109/nodes) 可查看分流、节点、峰值和活跃连接。可选的 9099 端口打开同一服务的节点页。
+- 打开 [ProxyScope](http://127.0.0.1:9109/)，通过顶部导航切换「节点测速」「活跃连接」「质量与巡检」。同一页面只使用一个端口，切换时会保留筛选条件和未保存的表单。
 - 默认数据目录为 ~/.local/share/com.follow.clash，程序目录为 /opt/FlClash。可用 FLCLASH_DATA_DIR、FLCLASH_INSTALL_DIR 覆盖。只使用可信的本地配置。切勿将面板转发到其他机器。
 - 独立测速组默认为「⚡ 测速专用」，可通过 FLCLASH_SPEED_GROUP 指定。巡检要求测速域名已由 FlClash 规则指向该组。跨配置比较另外需要 Linux 的 ip 命令，以及自行安装到 ~/.local/lib/proxyscope/mihomo 的可执行程序。Mihomo 不随本项目分发。
 - 跨配置选优读取各订阅本地 YAML，为候选启动临时回环内核，绑定默认网卡，不启动 TUN。可选单个订阅、单个节点或全部。只比较时保持当前选择。支持直接列出节点的 select 组、普通域名规则和默认规则。外部提供器、链式代理、复杂规则集可能无法解析。站点探测只检查网络连通性，无法验证账号权限。

@@ -11,7 +11,6 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
-from pathlib import Path
 
 import flclashctl as ctl
 import flclash_history as history
@@ -19,7 +18,7 @@ import flclash_routes as routes
 
 _speed_lock = threading.Lock()
 
-HTML_FILE = Path(__file__).resolve().parent / "flclash_ui.html"
+
 
 _conn_lock = threading.Lock()
 _prev_conn_map: dict[str, tuple[int, int]] | None = None
@@ -224,20 +223,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
-
-        if path in ("/", "/index.html"):
-            if not HTML_FILE.exists():
-                self._send_json({"error": f"找不到前端页面：{HTML_FILE}"}, status=500)
-                return
-            data = HTML_FILE.read_bytes()
-            self.send_response(HTTPStatus.OK)
-            self.send_header("X-Frame-Options", "DENY")
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-            return
 
         try:
             if path == "/api/quality":

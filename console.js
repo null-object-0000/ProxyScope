@@ -16,8 +16,8 @@ function qualityText(q) {
     "</small>"
   );
 }
-function setupConsole() {
-  const el = (id) => document.getElementById(id);
+function setupConsole(root) {
+  const el = (id) => root.getElementById(id);
   const panel = el("controls");
   if (!panel) return () => {};
   const numbers = {

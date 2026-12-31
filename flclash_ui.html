@@ -1280,6 +1280,33 @@
     #bestDialog #presets[hidden] {
       display: none !important;
     }
+    @media (max-width: 540px) {
+      .nav {
+        height: auto;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0;
+        padding-top: 12px;
+      }
+      .nav nav {
+        grid-row: 2;
+        grid-column: 1/-1;
+        height: 44px;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .nav nav button {
+        font-size: 14px;
+      }
+      .nav #state {
+        font-size: 12px;
+        max-width: 45vw;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        display: block;
+      }
+    }
   </style>
   <header>
     <div class="nav">
@@ -1293,150 +1320,155 @@
       <nav>
         <button id="home" class="on" data-icon="grid">节点测速</button
         ><button id="live" data-icon="network">活跃连接</button>
-        <button onclick="location.href = '/quality'">质量与巡检</button>
+        <button id="health" data-icon="pulse">质量与巡检</button>
       </nav>
       <span id="state">连接中</span>
     </div>
   </header>
   <main>
-    <div class="row heading">
-      <h1 id="title">节点测速</h1>
-      <label class="groupbox"
-        ><span>策略组</span
-        ><select id="group" aria-label="策略组"></select
-      ></label>
-      <div class="actions push">
-        <span id="modeInfo"></span
-        ><button
-          id="verify"
-          data-icon="globe"
-          title="通过 Cloudflare 和 ChatGPT 检测 IP，由 IPLocation 查询运营商"
-        >
-          核验出口</button
-        ><button id="best" data-icon="gauge">一键选优</button
-        ><button class="primary" id="batch" data-icon="layers">批量测速</button>
-      </div>
-    </div>
-    <div class="summary">
-      <div class="hero default">
-        <canvas id="defaultMesh" aria-hidden="true"></canvas>
-        <div class="label">默认代理<small id="defaultGroup"></small></div>
-        <div id="defaultTitle" class="identity">读取中…</div>
-        <div id="defaultExit" class="address">正在核验出口…</div>
-        <div class="isp" id="defaultIsp"></div>
-        <div class="row">
-          <button id="defaultSwitch" data-icon="swap" disabled>切换</button
-          ><button id="defaultTest" data-icon="gauge" disabled>测速</button>
+    <div id="overview">
+      <div class="row heading">
+        <h1 id="title">节点测速</h1>
+        <label class="groupbox"
+          ><span>策略组</span
+          ><select id="group" aria-label="策略组"></select
+        ></label>
+        <div class="actions push">
+          <span id="modeInfo"></span
+          ><button
+            id="verify"
+            data-icon="globe"
+            title="通过 Cloudflare 和 ChatGPT 检测 IP，由 IPLocation 查询运营商"
+          >
+            核验出口</button
+          ><button id="best" data-icon="gauge">一键选优</button
+          ><button class="primary" id="batch" data-icon="layers">
+            批量测速
+          </button>
         </div>
       </div>
-      <div class="hero ai">
-        <canvas id="aiMesh" aria-hidden="true"></canvas>
-        <div class="label">ChatGPT<small id="aiGroup"></small></div>
-        <div id="aiTitle" class="identity">读取中…</div>
-        <div id="aiExit" class="address">正在核验出口…</div>
-        <div class="isp" id="aiIsp"></div>
-        <div id="aiPath"></div>
-        <div class="row">
-          <button id="aiSwitch" data-icon="swap" disabled>切换</button
-          ><button id="aiTest" data-icon="gauge" disabled>测速</button>
-        </div>
-      </div>
-      <div class="realtime">
-        <div class="row">
-          <h2>实时网速</h2>
-          <small class="push">全局流量 · 近 60 秒</small>
-        </div>
-        <div class="metrics">
-          <div>
-            <div class="legend" data-icon="up">上传</div>
-            <div class="num" id="up">—</div>
-          </div>
-          <div>
-            <div class="legend" data-icon="down">下载</div>
-            <div class="num" id="down">—</div>
+      <div class="summary">
+        <div class="hero default">
+          <canvas id="defaultMesh" aria-hidden="true"></canvas>
+          <div class="label">默认代理<small id="defaultGroup"></small></div>
+          <div id="defaultTitle" class="identity">读取中…</div>
+          <div id="defaultExit" class="address">正在核验出口…</div>
+          <div class="isp" id="defaultIsp"></div>
+          <div class="row">
+            <button id="defaultSwitch" data-icon="swap" disabled>切换</button
+            ><button id="defaultTest" data-icon="gauge" disabled>测速</button>
           </div>
         </div>
-        <div class="plot">
-          <svg id="upChart"></svg><svg id="downChart"></svg>
+        <div class="hero ai">
+          <canvas id="aiMesh" aria-hidden="true"></canvas>
+          <div class="label">ChatGPT<small id="aiGroup"></small></div>
+          <div id="aiTitle" class="identity">读取中…</div>
+          <div id="aiExit" class="address">正在核验出口…</div>
+          <div class="isp" id="aiIsp"></div>
+          <div id="aiPath"></div>
+          <div class="row">
+            <button id="aiSwitch" data-icon="swap" disabled>切换</button
+            ><button id="aiTest" data-icon="gauge" disabled>测速</button>
+          </div>
         </div>
-        <div class="axis"><span>60 秒前</span><span>现在</span></div>
+        <div class="realtime">
+          <div class="row">
+            <h2>实时网速</h2>
+            <small class="push">全局流量 · 近 60 秒</small>
+          </div>
+          <div class="metrics">
+            <div>
+              <div class="legend" data-icon="up">上传</div>
+              <div class="num" id="up">—</div>
+            </div>
+            <div>
+              <div class="legend" data-icon="down">下载</div>
+              <div class="num" id="down">—</div>
+            </div>
+          </div>
+          <div class="plot">
+            <svg id="upChart"></svg><svg id="downChart"></svg>
+          </div>
+          <div class="axis"><span>60 秒前</span><span>现在</span></div>
+        </div>
       </div>
-    </div>
-    <aside id="quality">
-      <span id="qualityText">正在读取线路质量…</span
-      ><a href="/quality" target="_blank" rel="noopener">跨订阅趋势 ↗</a>
-    </aside>
-    <div class="row" id="notice" hidden>
-      <span id="message"></span
-      ><button class="push link" id="stop" hidden>停止</button
-      ><button class="push link" id="dismiss">关闭</button>
-    </div>
-    <section id="nodes">
-      <div class="row toolbar">
-        <h2>节点列表</h2>
-        <small id="count"></small
-        ><button class="link" id="groupSwitch">切换本组</button
-        ><label class="search push" data-icon="search"
+      <aside id="quality">
+        <span id="qualityText">正在读取线路质量…</span
+        ><a href="#quality">跨订阅趋势 ›</a>
+      </aside>
+      <div class="row" id="notice" hidden>
+        <span id="message"></span
+        ><button class="push link" id="stop" hidden>停止</button
+        ><button class="push link" id="dismiss">关闭</button>
+      </div>
+      <section id="nodes">
+        <div class="row toolbar">
+          <h2>节点列表</h2>
+          <small id="count"></small
+          ><button class="link" id="groupSwitch">切换本组</button
+          ><label class="search push" data-icon="search"
+            ><input
+              id="query"
+              type="search"
+              placeholder="搜索节点或地区"
+              aria-label="搜索节点"
+          /></label>
+          <div class="actions">
+            <select id="filter" aria-label="筛选记录">
+              <option value="all">全部节点</option>
+              <option value="ts">已测速</option>
+              <option value="used">有使用记录</option>
+              <option value="new">未测速</option></select
+            ><button id="route" title="按 speed.cloudflare.com 的当前路由测速">
+              测当前路由</button
+            ><button id="ping" data-icon="pulse">测延迟</button>
+          </div>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead id="columns"></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="foot">
+          点击节点名查看测速历史。峰值来自日常使用，横线表示暂无记录。
+        </div>
+      </section>
+      <section id="connections" hidden>
+        <div class="row toolbar">
+          <h2>活跃连接</h2>
+          <small id="total"></small
           ><input
-            id="query"
             type="search"
-            placeholder="搜索节点或地区"
-            aria-label="搜索节点"
-        /></label>
-        <div class="actions">
-          <select id="filter" aria-label="筛选记录">
-            <option value="all">全部节点</option>
-            <option value="ts">已测速</option>
-            <option value="used">有使用记录</option>
-            <option value="new">未测速</option></select
-          ><button id="route" title="按 speed.cloudflare.com 的当前路由测速">
-            测当前路由</button
-          ><button id="ping" data-icon="pulse">测延迟</button>
+            class="push"
+            id="host"
+            placeholder="搜索域名或节点"
+          /><select id="order">
+            <option value="up_rate">上传最快</option>
+            <option value="down_rate">下载最快</option>
+            <option value="upload">累计上传最多</option>
+            <option value="download">累计下载最多</option>
+          </select>
         </div>
-      </div>
-      <div class="scroll">
-        <table>
-          <thead id="columns"></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <div class="foot">
-        点击节点名查看测速历史。峰值来自日常使用，横线表示暂无记录。
-      </div>
-    </section>
-    <section id="connections" hidden>
-      <div class="row toolbar">
-        <h2>活跃连接</h2>
-        <small id="total"></small
-        ><input
-          type="search"
-          class="push"
-          id="host"
-          placeholder="搜索域名或节点"
-        /><select id="order">
-          <option value="up_rate">上传最快</option>
-          <option value="down_rate">下载最快</option>
-          <option value="upload">累计上传最多</option>
-          <option value="download">累计下载最多</option>
-        </select>
-      </div>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>目标地址</th>
-              <th>节点</th>
-              <th>↑ 上传</th>
-              <th>↓ 下载</th>
-              <th>累计上传</th>
-              <th>累计下载</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="links"></tbody>
-        </table>
-      </div>
-    </section>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>目标地址</th>
+                <th>节点</th>
+                <th>↑ 上传</th>
+                <th>↓ 下载</th>
+                <th>累计上传</th>
+                <th>累计下载</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="links"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <!--QUALITY_PANEL-->
   </main>
   <dialog id="detail">
     <div class="row">
@@ -2234,35 +2266,14 @@
     };
     $("query").oninput = $("filter").onchange = render;
     let refreshId = 0;
-    function quality(tests, direction, threshold = 50) {
-      const valid = tests.filter((t) => t[direction] != null);
-      if (!valid.length) return null;
-      const last = valid.at(-1);
-      const older = valid
-        .slice(0, -1)
-        .filter((t) => t[3] === last[3] && last[0] - t[0] <= 7 * 86400)
-        .slice(-5);
-      const v = older.map((t) => t[direction]).sort((a, b) => a - b);
-      const base = v.length
-        ? (v[Math.floor((v.length - 1) / 2)] + v[Math.floor(v.length / 2)]) / 2
-        : null;
-      const change = base ? 100 * (last[direction] / base - 1) : null;
-      return {
-        value: last[direction],
-        ts: last[0],
-        base,
-        count: v.length,
-        change,
-        alert: change != null && change <= -threshold,
-      };
-    }
-
     let drops = new Map();
     function renderQuality(series) {
       const warnings = [];
       drops.clear();
       for (const n of series.nodes) {
-        const qs = [1, 2].map((k) => quality(n.tests, k));
+        const qs = [1, 2].map((k) =>
+          quality(n.tests, k, Number(localStorage.threshold) || 50),
+        );
         if (n.profile === profileId) drops.set(n.name, qs);
         qs.forEach((q, i) => {
           if (q?.alert && Date.now() / 1000 - q.ts < 86400)
@@ -2283,7 +2294,9 @@
         ? "近 24 小时测速降幅　" +
           warnings.slice(0, 2).join("　") +
           (warnings.length > 2 ? " 等 " + warnings.length + " 项" : "")
-        : "近 24 小时 · 暂无下降超过 50% 的可比测速记录";
+        : "近 24 小时 · 暂无达到 " +
+          (Number(localStorage.threshold) || 50) +
+          "% 降幅的可比测速记录";
     }
     function dropBadge(name, k) {
       const q = drops.get(name)?.[k];
@@ -2683,16 +2696,34 @@
         }
       }
     };
-    for (let id of ["live", "home"])
-      $(id).onclick = () => {
-        let live = id === "live";
-        $("title").textContent = $(id).textContent;
-        $("live").classList.toggle("on", live);
-        $("home").classList.toggle("on", !live);
-        $("connections").hidden = !live;
-        $("nodes").hidden = live;
+    const pages = { nodes: "home", quality: "health", connections: "live" };
+    function showPage() {
+      const route = location.hash.slice(1);
+      const id = Object.hasOwn(pages, route) ? pages[route] : "home";
+      const health = id === "health",
+        live = id === "live";
+      for (const key of Object.values(pages)) {
+        $(key).classList.toggle("on", key === id);
+        if (key === id) $(key).setAttribute("aria-current", "page");
+        else $(key).removeAttribute("aria-current");
+      }
+      $("overview").hidden = health;
+      $("trends").hidden = !health;
+      $("connections").hidden = !live;
+      $("nodes").hidden = id !== "home";
+      $("title").textContent = $(id).textContent;
+      document.title = "ProxyScope · " + $(id).textContent;
+      if (health) $("trends").refresh();
+      else {
         poll();
+        if (!busy) refresh();
+      }
+    }
+    for (const [key, id] of Object.entries(pages))
+      $(id).onclick = () => {
+        location.hash = key;
       };
+    window.addEventListener("hashchange", showPage);
     const series = { up: [], down: [] },
       stream = new EventSource("/api/traffic/stream");
     stream.addEventListener("traffic", (e) => {
@@ -2735,10 +2766,15 @@
         $(k).textContent = "—";
       }
     };
-    refresh();
+    showPage();
     setInterval(poll, 2000);
     setInterval(() => {
-      if (!busy && !document.hidden && !document.querySelector("dialog[open]"))
+      if (
+        $("trends").hidden &&
+        !busy &&
+        !document.hidden &&
+        !document.querySelector("dialog[open]")
+      )
         refresh();
     }, 15000);
     let bestTimer,

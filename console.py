@@ -27,9 +27,6 @@ class Console(ui.DashboardHandler):
     def do_GET(self):
         if not self.local():
             return self.send_error(403)
-        if self.path == "/nodes" or (self.path == "/" and self.server.alias):
-            self.path = "/"
-            return super().do_GET()
         if self.path.startswith("/api/"):
             return super().do_GET()
         return Handler.do_GET(self)
