@@ -314,6 +314,10 @@ def show_panel(port, launch):
 
 
 def main():
+    # Windows redirects output using the system code page, which may lack Chinese.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--flclash", action="store_true")
     parser.add_argument(

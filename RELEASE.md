@@ -21,4 +21,4 @@ Linux 和 macOS 也可下载并检查 `install.sh`，运行 `bash install.sh` �
 - 升级后请先停止旧进程，再运行新程序。直接复用旧面板不会改变已有采集范围或权限。
 - 自定义路径、仅使用管道或套接字的客户端可能无法识别。可开启本地 HTTP 控制器并沿用 `--config clients.local.json`。已有手动配置继续有效。
 
-[配置和使用说明](https://github.com/null-object-0000/ProxyScope/blob/v0.3.0/README.md) · 程序未做平台代码签名，可用 SHA256SUMS 校验下载文件。
+[配置和使用说明](https://github.com/null-object-0000/ProxyScope/blob/v0.3.1/README.md) · 程序未做平台代码签名，可用 SHA256SUMS 校验下载文件。
