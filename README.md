@@ -1,8 +1,23 @@
 # ProxyScope
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-6253ce.svg)](LICENSE)
+
+**监控代理节点的上传和下载速度，找出近期突然变慢的线路。**
+
+ProxyScope is a local-first, read-only quality dashboard for Clash-compatible controllers. It separates observed traffic from active speed tests and highlights upload and download regressions.
+
+## 当前版本
+
+- 支持多个本地控制端，按客户端和节点区分历史。
+- 在浏览器中查看使用峰值、手动测速记录和降速提醒。
+- 提供可选的跨配置候选测速模块。当前仅比较入围节点，尚未实现全量分阶段选优。
+- 公开版本不包含个人 FlClash 控制面板、自动切换适配器、代理内核或订阅数据。
+
 本地只读线路监控工具。Python 3.10+，运行时只依赖标准库。默认绑定 127.0.0.1:9109，不切换节点，不修改客户端配置，不接管系统代理和 TUN。
 
 ## 运行
+
+下载并解压 [最新预览版源码](https://github.com/null-object-0000/ProxyScope/releases)，在源码目录执行下列命令。
 
 Linux FlClash 用户运行 `python3 scope.py --flclash`。程序从 ~/.local/share/com.follow.clash 读取当前配置标识、订阅名称和控制端鉴权。若本机已有 flclashctl 的 tests 表，还会只读加载各订阅每节点最近 100 次成功测速。原版 FlClash 不提供该表。
 
@@ -36,3 +51,8 @@ Linux FlClash 用户运行 `python3 scope.py --flclash`。程序从 ~/.local/sha
 ## 跨配置比较引擎
 
 tournament.py 供本地客户端适配器调用，依赖 Linux 的 ip 命令和 ~/.local/lib/proxyscope/mihomo。调用方提供节点列表。临时内核只监听回环地址，不开启 TUN，不导入订阅规则，绑定系统默认出口网卡，使用 223.5.5.5 的 DoH 服务解析。测速会请求 gstatic、Cloudflare 和可选的 ChatGPT 连通性端点，不代表账号功能可用。每个入围节点测试载荷为 0.75 MiB，另有预筛、握手和重传成本，订阅可能有流量倍率。内核与临时配置在比较后释放。客户端配置切换由独立的 FlClash 面板负责，ProxyScope 监控服务仍只读。
+
+
+## 许可证
+
+本仓库代码使用 [MIT](LICENSE) 许可证。可选的外部 Mihomo 程序由用户另行安装，遵循其项目许可证。
