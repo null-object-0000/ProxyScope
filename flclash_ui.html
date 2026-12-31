@@ -529,9 +529,141 @@
     .dim {
       color: #aab2bf;
     }
-    #rows td.up,
-    #rows td.down {
-      font-weight: 600;
+    #nodes table {
+      font-variant-numeric: tabular-nums;
+    }
+    #columns .shortLabel {
+      display: none;
+    }
+    #columns button {
+      gap: 4px;
+      font-size: 13px;
+      color: inherit;
+    }
+    #columns th[aria-sort]:not([aria-sort="none"]) {
+      color: var(--violet);
+      background: #f2efff;
+    }
+    #columns small {
+      font-size: 11px;
+      font-weight: 400;
+    }
+    #columns .icon {
+      margin: 0;
+      width: 12px;
+      height: 12px;
+    }
+    #rows .metric-down {
+      color: var(--down);
+    }
+    #rows .metric-up {
+      color: var(--up);
+    }
+    #rows .speedValue {
+      font-size: 15px;
+      font-weight: 650;
+    }
+    #rows .metric-ts {
+      color: var(--soft);
+      font-size: 12px;
+    }
+    #rows .record {
+      display: block;
+      line-height: 1.6;
+    }
+    #rows .record small {
+      font-size: 11px;
+      margin-left: 5px;
+      color: #697387;
+      background: #f1f3f7;
+      border-radius: 4px;
+      padding: 2px 5px;
+    }
+    #rows .failed {
+      color: #b2391d;
+      font-size: 12px;
+    }
+    #rows .drop {
+      display: inline-block;
+      margin: 0 0 0 7px;
+      font-size: 11px;
+    }
+    #rows .factor {
+      font-size: 12px;
+      color: #505c70;
+    }
+    #rows .name:hover .text {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    #rows .meter {
+      width: min(110px, 100%);
+    }
+    #rows .metric-delay {
+      font-size: 13px;
+    }
+    @media (min-width: 721px) {
+      #columns .nameCol {
+        width: 28%;
+      }
+      #columns .downCol,
+      #columns .upCol {
+        width: 16%;
+      }
+      #rows .name {
+        max-width: min(19vw, 245px);
+      }
+      #rows .metric-name:has(.tag) .name {
+        max-width: min(15vw, 200px);
+      }
+      #rows td {
+        padding-block: 11px;
+      }
+    }
+    @media (min-width: 721px) and (max-width: 990px) {
+      #nodes :is(td, th) {
+        padding-inline: 5px;
+      }
+      #nodes :is(td, th):first-child {
+        padding-left: 12px;
+      }
+      #nodes :is(td, th):last-child {
+        padding-right: 12px;
+      }
+      #rows .name {
+        max-width: 16vw;
+        gap: 5px;
+      }
+      #rows .metric-name:has(.tag) .name {
+        max-width: 11vw;
+      }
+      #rows .op {
+        gap: 7px;
+      }
+      #rows .op button {
+        font-size: 12px;
+      }
+      #rows .op .test {
+        padding: 4px 7px;
+      }
+      #rows .op .icon {
+        display: none;
+      }
+      #rows .record small {
+        display: block;
+        width: max-content;
+        margin: 0;
+        padding: 0;
+        background: none;
+      }
+      #columns button {
+        font-size: 12px;
+        gap: 2px;
+      }
+      #rows .drop {
+        display: block;
+        margin: 2px 0 0;
+      }
     }
     .meter {
       width: 76px;
@@ -838,7 +970,7 @@
         padding: 15px;
         gap: 8px;
       }
-      .toolbar .search {
+      .toolbar label.search {
         flex: 1;
       }
       #query {
@@ -867,63 +999,120 @@
         display: flex;
       }
       #columns th {
-        padding: 10px 7px;
         position: static;
-      }
-      #columns th:first-child {
-        padding-left: 14px;
       }
       #columns th:last-child {
         display: none;
       }
+      #columns {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #f8f9fb;
+      }
+      #columns .shortLabel {
+        display: inline;
+      }
+      #columns tr {
+        justify-content: space-evenly;
+      }
+      #columns th,
+      #columns th:first-child {
+        padding: 10px 3px;
+      }
+      #columns button {
+        font-size: 12px;
+        gap: 1px;
+      }
+      #columns small,
+      #columns .longLabel {
+        display: none;
+      }
       #rows tr {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        padding: 16px;
-        gap: 12px;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        align-items: center;
+        gap: 12px 6px;
+        padding: 14px;
         border-bottom: 1px solid var(--line);
+      }
+      #rows tr.active {
+        box-shadow: inset 3px 0 var(--violet);
       }
       #rows td {
         padding: 0;
-        border: none;
-      }
-      #rows td:first-child,
-      #rows td.empty {
-        grid-column: 1/-1;
+        border: 0;
         box-shadow: none;
       }
+      #rows .metric-name {
+        grid-column: 1/6;
+        grid-row: 1;
+      }
+      #rows .metric-factor {
+        grid-column: 6;
+        grid-row: 1;
+        text-align: right;
+      }
       #rows .name {
-        max-width: 78%;
+        max-width: 100%;
+        gap: 6px;
       }
-      #rows .latency {
-        display: none;
+      #rows .metric-name:has(.tag) .name {
+        max-width: calc(100% - 55px);
       }
-      #rows td:nth-child(n + 3):nth-child(-n + 6) {
-        font-size: 15px;
+      #rows :is(.metric-down, .metric-up) {
+        align-self: start;
       }
-      #rows td:nth-child(n + 3):nth-child(-n + 6):before {
+      #rows .metric-down {
+        grid-column: 1/3;
+        grid-row: 2;
+      }
+      #rows .metric-up {
+        grid-column: 3/5;
+        grid-row: 2;
+      }
+      #rows .metric-delay {
+        grid-column: 5/7;
+        grid-row: 2;
+        align-self: start;
+      }
+      #rows tr:not(:has(.metric-delay)) .metric-down {
+        grid-column: 1/4;
+      }
+      #rows tr:not(:has(.metric-delay)) .metric-up {
+        grid-column: 4/7;
+      }
+      #rows :is(.metric-down, .metric-up, .metric-delay):before {
+        content: attr(data-label);
         display: block;
-        font-size: 11px;
         color: var(--soft);
-        font-weight: 450;
+        font-size: 11px;
+        margin-bottom: 3px;
       }
-      #rows td:nth-child(3):before {
-        content: "最近上传";
+      #rows .record {
+        white-space: normal;
       }
-      #rows td:nth-child(4):before {
-        content: "最近下载";
+      #rows .metric-ts {
+        grid-column: 1/4;
+        grid-row: 3;
       }
-      #rows td:nth-child(5):before {
-        content: "上传峰值";
+      #rows .operations {
+        grid-column: 4/7;
+        grid-row: 3;
       }
-      #rows td:nth-child(6):before {
-        content: "下载峰值";
+      #rows .op {
+        gap: 10px;
       }
-      .meter {
+      #rows .meter {
         width: 85%;
       }
-      #rows .muted {
-        align-self: center;
+      #rows .drop {
+        display: block;
+        margin: 2px 0 0;
+      }
+      #rows td.empty {
+        grid-column: 1/-1;
+        white-space: normal;
       }
       .foot {
         padding: 13px;
@@ -1175,9 +1364,9 @@
     }
     @media (max-width: 720px) {
       #groupSwitch {
-        order: 1;
+        margin-left: auto;
       }
-      .toolbar .search {
+      .toolbar label.search {
         min-width: 130px;
       }
     }
@@ -1259,27 +1448,6 @@
         display: none;
       }
     }
-    #bestDialog {
-      width: min(680px, 94vw);
-    }
-    #bestDialog form > label:has(#bestMode),
-    #bestDialog form > label:has(#bestRole) {
-      display: inline-block;
-      width: calc(50% - 8px);
-      vertical-align: top;
-    }
-    #bestDialog form > label:has(#bestMode) {
-      margin-right: 10px;
-    }
-    #bestDialog select {
-      max-width: 100%;
-    }
-    #bestDialog p {
-      margin: 10px 0;
-    }
-    #bestDialog #presets[hidden] {
-      display: none !important;
-    }
     @media (max-width: 540px) {
       .nav {
         height: auto;
@@ -1307,6 +1475,710 @@
         display: block;
       }
     }
+    .toolbar .groupbox {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      min-width: 0;
+    }
+    .toolbar #group {
+      background-color: var(--wash);
+      max-width: min(220px, 48vw);
+      padding-left: 10px;
+    }
+    #best,
+    #bestDialog .primary {
+      background: var(--violet);
+    }
+    #best:hover,
+    #bestDialog .primary:hover {
+      background: #5132c7;
+    }
+    #bestDialog {
+      width: min(680px, 96vw);
+      max-height: 94dvh;
+      max-width: 96vw;
+      padding: 0;
+      overflow: hidden;
+      border-radius: 18px;
+      outline: none;
+    }
+    #bestDialog[open],
+    #bestForm,
+    #resultPane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .pickHead,
+    .pickFooter,
+    #budgetLine,
+    .pickTabs,
+    #presets,
+    .budgetField,
+    .pickHead h2,
+    .pickToggle,
+    #bestCost {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pickHead,
+    .pickFooter {
+      padding: 16px 24px;
+      flex: none;
+    }
+    .pickHead {
+      border-bottom: 1px solid var(--line);
+    }
+    .pickHead h2 span {
+      background: #eeeaff;
+      color: var(--violet);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+    }
+    .pickTabs {
+      margin-left: auto;
+      background: #f2f3f7;
+      border-radius: 9px;
+      padding: 3px;
+      gap: 0;
+    }
+    .pickTabs button,
+    #closeBest {
+      height: 30px;
+      border: 0;
+      background: transparent;
+      color: var(--soft);
+      font-size: 13px;
+    }
+    .pickTabs button[aria-pressed="true"] {
+      color: var(--ink);
+      box-shadow: 0 1px 4px #14233b20;
+      background: white;
+      border-radius: 7px;
+    }
+    #closeBest {
+      width: 30px;
+      font: 22px/1 system-ui;
+      padding: 0;
+    }
+    #closeBest:hover {
+      background: var(--wash);
+    }
+    .pickScroll {
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: 20px 24px;
+      scrollbar-width: thin;
+    }
+    .pickPair,
+    .modeGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .liveOnly .heading,
+    .liveOnly .summary,
+    .liveOnly #quality {
+      display: none;
+    }
+    .pickPair:has(#nodeLabel[hidden]) #metricLabel:not([hidden]) + label,
+    .pickPair:has(#metricLabel[hidden]) #nodeLabel:not([hidden]) {
+      grid-column: 1/-1;
+    }
+    .pickPair label {
+      min-width: 0;
+    }
+    #bestDialog select {
+      margin: 6px 0 0;
+      text-overflow: ellipsis;
+    }
+    #bestDialog :focus-visible {
+      outline: 2px solid var(--violet);
+      outline-offset: 2px;
+    }
+    #bestMode {
+      padding: 0;
+      border: 0;
+      margin: 18px 0 0;
+      min-width: 0;
+    }
+    #bestMode legend {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 0;
+      margin-bottom: 7px;
+    }
+    .modeGrid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .modeGrid label {
+      position: relative;
+    }
+    #bestDialog .modeGrid input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+    }
+    .modeGrid span {
+      display: block;
+      border: 1px solid #dce0e7;
+      border-radius: 11px;
+      padding: 12px;
+      cursor: pointer;
+    }
+    .modeGrid span:hover {
+      border-color: #b4a7ec;
+    }
+    .modeGrid input:checked + span {
+      color: #5738c6;
+      border-color: var(--violet);
+      background: #f5f3ff;
+      box-shadow: inset 0 0 0 0.5px var(--violet);
+    }
+    .modeGrid input:focus-visible + span {
+      outline: 2px solid var(--violet);
+      outline-offset: 2px;
+    }
+    .modeGrid svg {
+      margin-right: 7px;
+    }
+    .modeGrid small {
+      display: block;
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--soft);
+      font-weight: 400;
+    }
+    #budgetLine {
+      margin: 18px 0 0;
+      flex-wrap: wrap;
+    }
+    #presets {
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    #presets button {
+      font-size: 13px;
+      height: 32px;
+      border: 0;
+      background: #f3f5f8;
+      padding: 0 11px;
+    }
+    #presets button[aria-pressed="true"] {
+      color: #5337c7;
+      background: #ede9ff;
+      box-shadow: inset 0 0 0 1px #bfb2ff;
+    }
+    .budgetField {
+      margin-left: auto;
+      color: var(--soft);
+      font-size: 12px;
+      gap: 6px;
+    }
+    #bestDialog #bestBudget {
+      width: 98px;
+      margin: 0;
+      height: 34px;
+      color: var(--ink);
+      padding: 0 6px 0 10px;
+      font-size: 14px;
+    }
+    .pickEstimate {
+      margin-top: 16px;
+      border-radius: 11px;
+      background: #f5f7fa;
+      padding: 14px 16px;
+      color: #525f73;
+      font-size: 13px;
+      position: relative;
+    }
+    #bestCost {
+      min-height: 24px;
+      flex-wrap: wrap;
+      padding-right: 81px;
+      gap: 8px 20px;
+    }
+    #bestCost b {
+      font-size: 17px;
+      color: var(--ink);
+      margin-right: 4px;
+    }
+    #bestCost span:last-child b {
+      color: var(--violet);
+    }
+    #bestDialog summary,
+    #estimate summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--violet);
+      font-weight: 550;
+    }
+    #allocation summary {
+      position: absolute;
+      top: 17px;
+      right: 16px;
+    }
+    #shares {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 6px;
+    }
+    #shares div {
+      display: grid;
+      align-items: center;
+      grid-template-columns: minmax(0, 1fr) 32% 4em;
+      gap: 12px;
+      margin-top: 6px;
+      text-align: right;
+    }
+    #shares span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: left;
+    }
+    #shares progress {
+      width: 100%;
+      height: 8px;
+      accent-color: var(--violet);
+    }
+    #bestDialog p {
+      margin: 8px 0 0;
+      font-size: 12px;
+    }
+    #autoPanel {
+      margin-top: 16px;
+    }
+    #bestDialog .pickToggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+    #bestAuto {
+      appearance: none;
+      cursor: pointer;
+      margin: 0;
+      width: 34px;
+      height: 20px;
+      background: #cad0dc;
+      border-radius: 20px;
+      padding: 3px;
+    }
+    #bestAuto:before {
+      content: "";
+      display: block;
+      background: white;
+      border-radius: 50%;
+      width: 14px;
+      height: 14px;
+    }
+    #bestAuto:checked {
+      background: var(--violet);
+    }
+    #bestAuto:checked:before {
+      transform: translateX(14px);
+    }
+    #autoWarning {
+      margin-top: 9px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #fff6e4;
+      color: #844807;
+      font-size: 13px;
+    }
+    .pickFooter {
+      border-top: 1px solid var(--line);
+      justify-content: space-between;
+      color: var(--soft);
+      font-size: 13px;
+    }
+    .pickFooter button {
+      min-width: 134px;
+      height: 42px;
+      font-size: 14px;
+    }
+    #bestDialog button:disabled {
+      cursor: not-allowed;
+    }
+    #pickHint.bad,
+    #halt {
+      color: #b33326;
+    }
+    .pickFeedback {
+      padding: 16px 24px;
+      background: #ebf8f5;
+      color: #106c60;
+      overflow-wrap: anywhere;
+    }
+    .pickFeedback[data-state="running"] {
+      background: #f3f0ff;
+      color: #5240bb;
+    }
+    .pickFeedback[data-state="error"] {
+      background: #fff1ed;
+      color: #9d331f;
+    }
+    .pickFeedback small {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+    }
+    #resultList {
+      padding: 0;
+      min-height: 110px;
+    }
+    #bestResults table {
+      table-layout: fixed;
+    }
+    #bestResults td,
+    #bestResults th {
+      padding: 12px 6px;
+      text-align: right;
+    }
+    #bestResults :is(td, th):first-child {
+      width: 9%;
+      text-align: center;
+    }
+    #bestResults :is(td, th):nth-child(2) {
+      width: 37%;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    #bestResults :is(td, th):last-child {
+      padding-right: 16px;
+    }
+    #bestResults small {
+      display: block;
+      color: var(--soft);
+      font-size: 12px;
+      margin-top: 3px;
+    }
+    #bestResults tbody tr:first-child {
+      background: #f8f7ff;
+    }
+    #bestResults tbody tr:first-child td:first-child {
+      color: var(--violet);
+      font-weight: 750;
+    }
+    #bestResults p,
+    #skipped {
+      padding: 16px 24px;
+      overflow-wrap: anywhere;
+    }
+    #skipped div {
+      white-space: pre-line;
+      font-size: 13px;
+    }
+    @media (max-width: 620px) {
+      .modeGrid {
+        grid-template-columns: 1fr 1fr;
+      }
+      #presets {
+        order: 3;
+        width: 100%;
+      }
+      #presets button {
+        flex: 1;
+        padding: 0 5px;
+      }
+      .pickHead,
+      .pickFooter,
+      .pickScroll,
+      .pickFeedback {
+        padding: 14px;
+      }
+      .pickHead h2 {
+        font-size: 16px;
+      }
+      .pickHead h2 span {
+        display: none;
+      }
+      .pickTabs button {
+        padding: 0 10px;
+      }
+      #bestCost {
+        padding: 0;
+        gap: 5px 12px;
+      }
+      #allocation summary {
+        position: static;
+        margin-top: 8px;
+      }
+      #bestResults table {
+        font-size: 12px;
+        white-space: normal;
+      }
+      #bestResults :is(td, th):nth-child(2) {
+        width: 30%;
+      }
+      #bestResults td,
+      #bestResults th {
+        padding: 10px 3px;
+        overflow-wrap: anywhere;
+      }
+      #bestResults :is(td, th):last-child {
+        padding-right: 6px;
+      }
+      .pickFooter button {
+        min-width: 110px;
+      }
+      .toolbar .groupbox {
+        max-width: 100%;
+      }
+      .toolbar label.search {
+        min-width: 100%;
+      }
+    }
+    .liveHead {
+      margin: 28px 0 20px;
+    }
+    #updated,
+    #connections small {
+      font-size: 12px;
+      color: var(--soft);
+    }
+    .liveStats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin-bottom: 20px;
+      padding: 20px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .liveStats > div {
+      padding: 0 24px;
+      border-left: 1px solid var(--line);
+    }
+    .liveStats > div:first-child {
+      border: 0;
+    }
+    .liveStats span {
+      font-size: 13px;
+      color: var(--soft);
+    }
+    .liveStats b {
+      display: block;
+      font-size: 25px;
+      margin-top: 5px;
+    }
+    #routes {
+      display: flex;
+      padding: 4px;
+      background: #f2f4f8;
+      border-radius: 10px;
+    }
+    #routes button {
+      border: 0;
+      background: none;
+      color: var(--soft);
+      font-size: 13px;
+      height: 30px;
+      padding: 0 14px;
+    }
+    #routes [aria-pressed="true"],
+    #freeze[aria-pressed="true"] {
+      color: var(--violet);
+      background: white;
+      box-shadow: 0 1px 4px #1a21441a;
+    }
+    #host {
+      padding-left: 36px;
+    }
+    #connections table {
+      table-layout: fixed;
+      font-variant-numeric: tabular-nums;
+    }
+    #connections th:first-child {
+      width: 31%;
+    }
+    #connections th:nth-child(2) {
+      width: 21%;
+    }
+    #connections th:last-child {
+      width: 9%;
+    }
+    #links td,
+    #links small,
+    .destination {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    #links .destination {
+      display: block;
+      max-width: 100%;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 14px;
+    }
+    #links .destination:hover {
+      color: var(--violet);
+    }
+    #links small {
+      display: block;
+      margin: 3px 0 0 16px;
+    }
+    .destination i {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ccd2db;
+      margin-right: 9px;
+      vertical-align: 2px;
+    }
+    .destination i.flowing {
+      background: #0db493;
+      box-shadow: 0 0 0 3px #e2f7f1;
+    }
+    #links .idle {
+      color: #929bab;
+    }
+    #links .direct {
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #f0f3f7;
+      color: #546177;
+      font-size: 12px;
+    }
+    .disconnect:hover {
+      color: #b83f23;
+    }
+    #connectionData {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+    }
+    #connectionData dt {
+      color: var(--soft);
+    }
+    #connectionData dd,
+    #targetName {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 960px) {
+      #connections .toolbar {
+        gap: 8px;
+      }
+      #routes button {
+        padding: 0 9px;
+      }
+      #connections th:first-child {
+        width: 26%;
+      }
+      #connections th:nth-child(2) {
+        width: 18%;
+      }
+      .liveStats > div {
+        padding: 0 13px;
+      }
+    }
+    @media (max-width: 790px) {
+      .liveHead h1 {
+        font-size: 21px;
+      }
+      #updated {
+        font-size: 11px;
+      }
+      .liveStats {
+        grid-template-columns: 1fr 1fr;
+        gap: 15px 0;
+        padding: 15px 0;
+      }
+      .liveStats > div:nth-child(3) {
+        border: 0;
+      }
+      .liveStats b {
+        font-size: 20px;
+      }
+      #connections .toolbar label.search {
+        flex: 1;
+        min-width: 0;
+        order: 2;
+      }
+      #routes {
+        grid-column: 1/-1;
+        justify-content: space-evenly;
+      }
+      #order {
+        order: 3;
+      }
+      #connections .toolbar #host {
+        font-size: 12px;
+        min-width: 0;
+      }
+      #connections .toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      #connections .toolbar #total {
+        display: none;
+      }
+      #host {
+        width: 100%;
+      }
+      #order {
+        margin-left: auto;
+        max-width: 120px;
+      }
+      #connections table,
+      #links {
+        display: block;
+      }
+      #connections thead {
+        display: none;
+      }
+      #links tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding: 14px;
+        gap: 9px;
+        border-top: 1px solid var(--line);
+      }
+      #links td {
+        padding: 0;
+        border: 0;
+        font-size: 12px;
+      }
+      #links td:first-child {
+        grid-column: 1/3;
+      }
+      #links td.empty {
+        grid-column: 1/-1;
+      }
+      #links td:last-child:not(.empty) {
+        grid-column: 3;
+        grid-row: 1;
+      }
+      #links td:nth-child(2) {
+        grid-column: 1/-1;
+      }
+      #links td:nth-child(n + 3):nth-child(-n + 5):before {
+        display: block;
+        color: var(--soft);
+        font-size: 11px;
+        margin-bottom: 4px;
+      }
+      #links td:nth-child(3):before {
+        content: "下载";
+      }
+      #links td:nth-child(4):before {
+        content: "上传";
+      }
+      #links td:nth-child(5):before {
+        content: "累计流量";
+      }
+    }
   </style>
   <header>
     <div class="nav">
@@ -1329,10 +2201,7 @@
     <div id="overview">
       <div class="row heading">
         <h1 id="title">节点测速</h1>
-        <label class="groupbox"
-          ><span>策略组</span
-          ><select id="group" aria-label="策略组"></select
-        ></label>
+
         <div class="actions push">
           <span id="modeInfo"></span
           ><button
@@ -1341,10 +2210,14 @@
             title="通过 Cloudflare 和 ChatGPT 检测 IP，由 IPLocation 查询运营商"
           >
             核验出口</button
-          ><button id="best" data-icon="gauge">一键选优</button
-          ><button class="primary" id="batch" data-icon="layers">
-            批量测速
+          ><button
+            id="route"
+            data-icon="pulse"
+            title="按当前规则测试 speed.cloudflare.com"
+          >
+            测当前线路
           </button>
+          <button id="best" class="primary" data-icon="gauge">节点选优</button>
         </div>
       </div>
       <div class="summary">
@@ -1392,9 +2265,9 @@
           <div class="axis"><span>60 秒前</span><span>现在</span></div>
         </div>
       </div>
-      <aside id="quality">
+      <aside id="quality" class="warn" hidden>
         <span id="qualityText">正在读取线路质量…</span
-        ><a href="#quality">跨订阅趋势 ›</a>
+        ><a href="#quality">查看趋势 ›</a>
       </aside>
       <div class="row" id="notice" hidden>
         <span id="message"></span
@@ -1403,9 +2276,12 @@
       </div>
       <section id="nodes">
         <div class="row toolbar">
-          <h2>节点列表</h2>
+          <label class="groupbox"
+            ><span>策略组</span
+            ><select id="group" aria-label="策略组"></select
+          ></label>
           <small id="count"></small
-          ><button class="link" id="groupSwitch">切换本组</button
+          ><button class="link" id="groupSwitch">切换节点</button
           ><label class="search push" data-icon="search"
             ><input
               id="query"
@@ -1417,59 +2293,85 @@
             <select id="filter" aria-label="筛选记录">
               <option value="all">全部节点</option>
               <option value="ts">已测速</option>
+              <option value="drop">24 小时降速</option>
               <option value="used">有使用记录</option>
               <option value="new">未测速</option></select
-            ><button id="route" title="按 speed.cloudflare.com 的当前路由测速">
-              测当前路由</button
-            ><button id="ping" data-icon="pulse">测延迟</button>
+            ><button id="ping" data-icon="pulse">测延迟</button
+            ><button id="batch" data-icon="layers">批量测速</button>
           </div>
         </div>
         <div class="scroll">
-          <table>
+          <table aria-label="各节点最近成功测速，下载和上传分别取样">
             <thead id="columns"></thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
-        <div class="foot">
-          点击节点名查看测速历史。峰值来自日常使用，横线表示暂无记录。
-        </div>
       </section>
-      <section id="connections" hidden>
-        <div class="row toolbar">
-          <h2>活跃连接</h2>
-          <small id="total"></small
-          ><input
-            type="search"
-            class="push"
-            id="host"
-            placeholder="搜索域名或节点"
-          /><select id="order">
-            <option value="up_rate">上传最快</option>
-            <option value="down_rate">下载最快</option>
-            <option value="upload">累计上传最多</option>
-            <option value="download">累计下载最多</option>
-          </select>
+      <div id="connections" hidden>
+        <div class="row liveHead">
+          <h1>活跃连接</h1>
+          <small class="push" id="updated"></small
+          ><button id="freeze" aria-pressed="false">暂停刷新</button>
         </div>
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>目标地址</th>
-                <th>节点</th>
-                <th>↑ 上传</th>
-                <th>↓ 下载</th>
-                <th>累计上传</th>
-                <th>累计下载</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody id="links"></tbody>
-          </table>
-        </div>
-      </section>
+        <section class="liveStats">
+          <div><span>连接总数</span><b id="connected">—</b></div>
+          <div><span>正在传输</span><b id="moving">—</b></div>
+          <div><span>↓ 实时下载</span><b id="liveDown" class="down">—</b></div>
+          <div><span>↑ 实时上传</span><b id="liveUp" class="up">—</b></div>
+        </section>
+        <section>
+          <div class="row toolbar">
+            <div id="routes">
+              <button data-route="all" aria-pressed="true">全部</button
+              ><button data-route="moving">传输中</button
+              ><button data-route="proxy">代理</button
+              ><button data-route="direct">直连</button>
+            </div>
+            <small id="total"></small>
+            <label class="push search" data-icon="search"
+              ><input
+                type="search"
+                id="host"
+                placeholder="域名、进程或节点"
+                aria-label="搜索连接"
+            /></label>
+            <select id="order" aria-label="连接排序">
+              <option value="speed">当前网速</option>
+              <option value="down_rate">下载最快</option>
+              <option value="up_rate">上传最快</option>
+              <option value="download">累计下载最多</option>
+              <option value="upload">累计上传最多</option>
+            </select>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>目标 / 进程</th>
+                  <th>线路</th>
+                  <th>实时下载</th>
+                  <th>实时上传</th>
+                  <th>累计流量</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="links"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </div>
     <!--QUALITY_PANEL-->
   </main>
+  <dialog id="connectionInfo">
+    <div class="row">
+      <h2 id="targetName"></h2>
+      <button class="link push" onclick="this.closest('dialog').close()">
+        关闭
+      </button>
+    </div>
+    <dl id="connectionData"></dl>
+  </dialog>
   <dialog id="detail">
     <div class="row">
       <h2 id="detailName"></h2>
@@ -1477,6 +2379,7 @@
         关闭
       </button>
     </div>
+    <b>日常使用峰值</b>
     <div id="peaks" class="stats"></div>
     <b>测速历史</b>
     <p class="muted">
@@ -1484,107 +2387,150 @@
     </p>
     <div class="scroll" id="historyBody"></div>
   </dialog>
-  <dialog id="bestDialog">
-    <div class="row">
-      <h2>跨配置选优</h2>
-      <button class="link push" onclick="$('bestDialog').close()">关闭</button>
+  <dialog id="bestDialog" aria-labelledby="bestTitle">
+    <div class="pickHead">
+      <h2 id="bestTitle"><span data-icon="gauge"></span>节点选优</h2>
+      <div class="pickTabs">
+        <button id="editBest" aria-pressed="true">设置</button>
+        <button id="viewBest" aria-pressed="false" disabled>结果</button>
+      </div>
+      <button id="closeBest" aria-label="关闭" autofocus>×</button>
     </div>
-    <p>
-      智能模式先测全部候选延迟，再按预算轻测（192 KiB），前 15 名精测（8
-      MiB），前 5 名复测。精测优先排名。结果仅代表本轮通过检测的节点。
-    </p>
     <form id="bestForm">
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
-        <label style="min-width: 0"
-          >订阅<select id="bestProfile">
-            <option value="">全部订阅</option>
-          </select></label
-        ><label style="min-width: 0"
-          >候选节点<select id="bestNode" disabled>
-            <option value="">全部候选</option>
-          </select></label
-        >
+      <div class="pickScroll" id="pickSettings">
+        <div class="pickPair">
+          <label
+            >目标线路<select id="bestRole">
+              <option value="claude">Claude</option>
+              <option value="gemini">Gemini</option>
+              <option value="copilot">Copilot</option>
+              <option value="ai" selected>ChatGPT</option>
+              <option value="default">默认代理</option>
+            </select></label
+          >
+          <label id="metricLabel"
+            >排名依据<select id="bestMetric">
+              <option value="coding">AI 编程</option>
+              <option value="game">游戏</option>
+              <option value="video">视频</option>
+              <option value="web">网页</option>
+              <option value="file">文件</option>
+              <option value="value">性价比</option>
+              <option value="up">上传最快</option>
+              <option value="down">下载最快</option>
+              <option value="delay">延迟最低</option>
+            </select></label
+          >
+          <label
+            >订阅<select id="bestProfile">
+              <option value="">全部订阅</option>
+            </select></label
+          >
+          <label id="nodeLabel"
+            >节点<select id="bestNode" disabled>
+              <option value="">全部候选</option>
+            </select></label
+          >
+        </div>
+        <fieldset id="bestMode">
+          <legend>测速方式</legend>
+          <div class="modeGrid">
+            <label
+              ><input type="radio" name="mode" value="smart" checked /><span
+                data-icon="layers"
+                >智能<small>分阶段筛选</small></span
+              ></label
+            ><label
+              ><input type="radio" name="mode" value="quick" /><span
+                data-icon="gauge"
+                >省流<small>768 KiB / 节点</small></span
+              ></label
+            ><label
+              ><input type="radio" name="mode" value="deep" /><span
+                data-icon="grid"
+                >全面<small>8 MiB / 节点</small></span
+              ></label
+            ><label
+              ><input type="radio" name="mode" value="latency" /><span
+                data-icon="pulse"
+                >仅延迟<small>不测带宽</small></span
+              ></label
+            >
+          </div>
+        </fieldset>
+        <div id="budgetLine">
+          <label for="bestBudget">流量预算</label>
+          <div id="presets">
+            <button type="button">2.25</button><button type="button">4.5</button
+            ><button type="button">10</button><button type="button">25</button
+            ><button type="button">100</button
+            ><button type="button">256</button>
+          </div>
+          <div class="budgetField">
+            <input
+              type="number"
+              id="bestBudget"
+              required
+              min="0.25"
+              max="16384"
+              step="0.25"
+              value="4.5"
+              aria-label="流量预算 MiB"
+            />MiB
+          </div>
+        </div>
+        <div class="pickEstimate">
+          <div id="bestCost" role="status"></div>
+          <details id="allocation">
+            <summary>预算明细</summary>
+            <div id="shares"></div>
+            <p id="budgetNote"></p>
+            <p id="smartNote">
+              智能模式先测延迟，再轻测（192 KiB）。余额足够时，最多精测 15
+              个、复测 5 个，每轮每节点 8 MiB，精测优先排名。
+            </p>
+            <p>
+              倍率未知或不足 1× 按 1×
+              预扣，失败不退。延迟、站点验证、握手和重传另计。
+            </p>
+          </details>
+        </div>
+        <div id="autoPanel">
+          <label class="pickToggle"
+            ><input
+              id="bestAuto"
+              type="checkbox"
+              aria-describedby="autoWarning"
+            />自动切换到第一名</label
+          >
+          <div id="autoWarning" hidden>
+            跨订阅会重启
+            FlClash、改变分流规则，可能开启自动运行并短暂断网。核验失败将尝试恢复。
+          </div>
+        </div>
       </div>
-      <label
-        >测速方式<select id="bestMode">
-          <option value="smart">智能 · 分阶段筛选</option>
-          <option value="latency">只测延迟 · 不测带宽、不切换</option>
-          <option value="quick">省流 · 抽样 768 KiB</option>
-          <option value="deep">全面 · 每节点 8 MiB，受预算限制</option>
-        </select></label
-      >
-      <label
-        >目标线路<select id="bestRole">
-          <option value="claude">Claude</option>
-          <option value="gemini">Gemini</option>
-          <option value="copilot">Copilot</option>
-          <option value="ai" selected>ChatGPT · 验证站点连通性</option>
-          <option value="default">默认代理 · 跟随它的组也会变化</option>
-        </select></label
-      >
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
-        <label
-          >排名依据<select id="bestMetric">
-            <option value="coding">AI编程</option>
-            <option value="game">游戏</option>
-            <option value="video">视频</option>
-            <option value="web">网页</option>
-            <option value="file">文件</option>
-            <option value="value">性价比</option>
-            <option value="up">上传最快</option>
-            <option value="down">下载最快</option>
-            <option value="delay">延迟最低</option>
-          </select></label
-        >
-        <label
-          >本轮预算（MiB）<input
-            type="number"
-            id="bestBudget"
-            required
-            min="0.25"
-            max="16384"
-            step="0.25"
-            value="4.5"
-        /></label>
+      <div class="pickFooter">
+        <span id="pickHint"></span
+        ><button class="primary" id="bestGo" disabled>开始比较</button>
       </div>
-      <div
-        style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px"
-        id="presets"
-      >
-        <button type="button">2.25</button><button type="button">4.5</button
-        ><button type="button">10</button><button type="button">25</button
-        ><button type="button">100</button><button type="button">256</button>
-      </div>
-      <div
-        style="
-          padding: 13px;
-          background: #f4f6fa;
-          border-radius: 12px;
-          margin-bottom: 14px;
-        "
-      >
-        <div id="bestCost" aria-live="polite"></div>
-        <small style="display: block; margin-top: 8px"
-          >按节点标注倍率预留，低于 1× 或未知按
-          1×。失败不退额。预算不含延迟检测、站点核验、握手及重传，实际扣量可能更高。</small
-        >
-      </div>
-      <label style="padding: 13px; background: #f2f0ff; border-radius: 10px"
-        ><input type="checkbox" id="bestAuto" /> 自动应用本轮第一名<small
-          style="display: block; margin-top: 6px"
-          >跨配置会重启
-          FlClash，可能启用其自动运行并短暂断网，所有分流规则及其他分组也会随订阅改变。核验失败会尝试恢复。</small
-        ></label
-      >
-      <button class="primary" id="bestGo" style="width: 100%; margin: 14px 0">
-        只比较
-      </button>
     </form>
-    <button id="halt" hidden onclick="fetch('/stop', { method: 'POST' })">
-      停止选优</button
-    ><small id="bestUsage"></small>
-    <div id="bestStatus" role="status"></div>
-    <div id="bestResults"></div>
+    <div id="resultPane" hidden>
+      <div class="pickFeedback">
+        <strong id="bestStatus" role="status"></strong
+        ><small id="bestUsage"></small>
+      </div>
+      <div class="pickScroll" id="resultList">
+        <div id="bestResults"></div>
+        <details id="skipped" hidden>
+          <summary></summary>
+          <div></div>
+        </details>
+      </div>
+      <div class="pickFooter">
+        <span id="resultHint"></span><button id="halt" hidden>停止选优</button
+        ><button id="again" class="primary">调整设置</button>
+      </div>
+    </div>
   </dialog>
   <dialog id="setup">
     <form id="form">
@@ -1651,9 +2597,12 @@
         <div class="row">
           <b>预计测试数据</b><strong class="push" id="budget"></strong>
         </div>
-        <p id="breakdown"></p>
-        <p id="cost"></p>
-        <small id="extra"></small>
+        <details>
+          <summary>用量明细</summary>
+          <p id="breakdown"></p>
+          <p id="cost"></p>
+          <small id="extra"></small>
+        </details>
       </div>
       <label id="warning"
         ><input type="checkbox" id="allow" />

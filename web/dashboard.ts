@@ -12,7 +12,6 @@ function $(
     | "bestMetric"
     | "bestProfile"
     | "bestNode"
-    | "bestMode"
     | "filter",
 ): HTMLSelectElement;
 function $(id: "form" | "bestForm"): HTMLFormElement;
@@ -32,6 +31,10 @@ function $(
     | "go"
     | "verify"
     | "bestGo"
+    | "viewBest"
+    | "editBest"
+    | "halt"
+    | "again"
     | "route"
     | "batch"
     | "ping"
@@ -91,12 +94,12 @@ let groups: Group[] = [],
     economy?: boolean;
     speedtest_probe?: { group: string; ready: boolean };
   } = {},
-  sort: "" | "name" | "delay" | keyof SpeedHistory = "",
+  sort: "" | NodeKey = "",
   asc = false,
   busy = false,
   mode: string,
   node: string,
-  visible: (Member & SpeedHistory)[] = [],
+  visible: NodeRow[] = [],
   connections: LiveConnection[] = [];
 const group = () => groups.find((g) => g.name === $("group").value);
 const icons: Record<string, string> = {
@@ -189,13 +192,12 @@ function parts(name: string) {
   };
 }
 function displayName(name: string) {
-  let { flag, label, factor } = parts(name);
+  let { flag, label } = parts(name);
   return (
     (flag ? '<span class="flag">' + esc(flag) + "</span>" : "") +
     '<span class="text">' +
     esc(label) +
-    "</span>" +
-    (factor !== null ? '<span class="factor">' + factor + "×</span>" : "")
+    "</span>"
   );
 }
 function amount(mib: number) {
@@ -328,7 +330,7 @@ function showRoutes() {
       : ai
         ? lookup(ai.now)
           ? "跟随 " + ai.now
-          : "独立选择 · " + ai.name
+          : "独立分流"
         : shared
           ? "共用默认线路 · 无独立组"
           : chain?.length
@@ -357,7 +359,8 @@ function showRoutes() {
       !groups.some((x) => x.nodes.some((n) => n.name === leaf && n.is_real));
     const el = $(key + "Exit"),
       isp = $(key + "Isp");
-    el.textContent = d?.error || "点击「核验出口」查看 IP";
+    el.textContent = d?.error || "";
+    isp.classList.remove("mismatch");
     isp.textContent = key === "ai" ? "chatgpt.com" : "www.cloudflare.com";
     isp.title = "";
     if (!d?.ip) continue;
@@ -502,15 +505,90 @@ function consumption(results: Measurement[]) {
   return "　成功样本传输 " + amount(total / 1048576);
 }
 
-const columns = [
-  ["name", "节点"],
-  ["delay", "延迟"],
-  ["up", "↑ 最近上传"],
-  ["down", "↓ 最近下载"],
-  ["pu", "上传峰值"],
-  ["pd", "下载峰值"],
-  ["ts", "最近测速"],
+type NodeRow = Member & SpeedHistory & { factor: number; delayFailed: boolean };
+type NodeKey = "name" | "factor" | "delay" | "up" | "down" | "ts";
+let lastHeader = "";
+const columns: [NodeKey, string, string][] = [
+  ["name", "节点", "点击节点名称查看测速历史与日常使用峰值"],
+  ["factor", "倍率", "节点标注的流量倍率，未知不按 1× 显示"],
+  ["down", "下载测速", "最近一次成功的下载测试，横条相对组内最高下载速度"],
+  ["up", "上传测速", "最近一次成功的上传测试，横条相对组内最高上传速度"],
+  ["delay", "延迟", "本页最近探测结果，未探测时显示内核记录"],
+  ["ts", "测速时间", "按最近一次成功的速度测试排序"],
 ];
+const delaySamples = new Map<string, { ms: number; ts: number }>();
+const failures = new Map<string, { message: string; ts: number }>();
+function stamp(ts: number) {
+  const t = new Date(ts * 1000),
+    now = new Date();
+  if (now.toDateString() === t.toDateString())
+    return t.toTimeString().slice(0, 5);
+  return (
+    (now.getFullYear() === t.getFullYear() ? "" : t.getFullYear() + "/") +
+    (t.getMonth() + 1) +
+    "/" +
+    t.getDate() +
+    " " +
+    t.toTimeString().slice(0, 5)
+  );
+}
+function testRecord(n: NodeRow) {
+  const failed = failures.get(n.name);
+  const failure =
+    failed && (!n.ts || failed.ts > n.ts)
+      ? '<span class="failed" title="' +
+        esc(time(failed.ts) + " · " + failed.message) +
+        '">上次失败</span>'
+      : "";
+  if (!n.ts) return failure || '<span class="dim">未测带宽</span>';
+  const split =
+    n.down_ts &&
+    n.up_ts &&
+    (n.down_ts !== n.up_ts || n.down_sample !== n.up_sample);
+  const lines = split
+    ? (["down", "up"] as const)
+    : ([n.down != null ? "down" : "up"] as const);
+  return (
+    failure +
+    lines
+      .map((k) => {
+        const ts = (k === "down" ? n.down_ts : n.up_ts) || n.ts;
+        const kind = (k === "down" ? n.down_sample : n.up_sample) ?? n.sample;
+        const label = kind === 2 ? "轻测" : kind === 1 ? "省流" : "标准";
+        return (
+          '<span class="record" title="' +
+          time(ts) +
+          '">' +
+          (split ? (k === "down" ? "↓ " : "↑ ") : "") +
+          stamp(ts) +
+          " <small>" +
+          label +
+          "</small></span>"
+        );
+      })
+      .join("")
+  );
+}
+function speedCell(n: NodeRow, k: "down" | "up", max: number) {
+  const value = n[k];
+  if (value == null) return '<span class="dim">—</span>';
+  const ts = k === "down" ? n.down_ts : n.up_ts;
+  const mib = value / 1048576;
+  const display = mib > 0 && mib < 0.01 ? "&lt;0.01" : mib.toFixed(2);
+  return (
+    '<span class="speedValue" title="' +
+    time(ts) +
+    " · " +
+    value +
+    ' B/s">' +
+    display +
+    "</span>" +
+    dropBadge(n.name, k === "up" ? 0 : 1, ts) +
+    '<span class="meter"><i style="width:' +
+    (100 * value) / max +
+    '%"></i></span>'
+  );
+}
 function render() {
   const g = group();
   if (!g) return;
@@ -519,21 +597,46 @@ function render() {
   showRoutes();
   const q = $("query").value.trim().toLowerCase(),
     f = $("filter").value;
-  let list = g.nodes
+  const list: NodeRow[] = g.nodes
     .filter((n) => n.is_real)
-    .map((n) => ({ ...n, ...hist[n.name], delay: n.delay || null }));
-  visible = list.filter(
-    (n) =>
-      n.name.toLowerCase().includes(q) &&
-      (f === "all" ||
-        (f === "ts" ? n.ts : f === "used" ? n.pu || n.pd : !n.ts)),
+    .map((n) => {
+      const probe = delaySamples.get(n.name);
+      const ms = probe ? probe.ms : n.delay;
+      return {
+        ...n,
+        ...hist[n.name],
+        factor: n.factor ?? parts(n.name).factor,
+        delay: ms > 0 ? ms : null,
+        delayFailed: ms === 0 || (!!probe && ms == null),
+      };
+    });
+  const shown = columns.filter(([k]) =>
+    k === "delay"
+      ? list.some((n) => n.delay != null || n.delayFailed)
+      : k !== "factor" || list.some((n) => n.factor != null),
   );
+  if (sort && !shown.some(([k]) => k === sort)) sort = "";
+  visible = list.filter((n) => {
+    if (!n.name.toLowerCase().includes(q)) return false;
+    switch (f) {
+      case "ts":
+        return !!n.ts;
+      case "used":
+        return !!(n.pu || n.pd);
+      case "drop":
+        return !!(
+          recentDrop(n.name, 0, n.up_ts) || recentDrop(n.name, 1, n.down_ts)
+        );
+      case "new":
+        return !n.ts;
+      default:
+        return true;
+    }
+  });
   visible.sort((a, b) => {
     if (!sort)
       return (
-        +(b.name === g.leaf) - +(a.name === g.leaf) ||
-        (b.ts || 0) - (a.ts || 0) ||
-        (b.pu || b.pd || 0) - (a.pu || a.pd || 0)
+        +(b.name === g.leaf) - +(a.name === g.leaf) || (b.ts || 0) - (a.ts || 0)
       );
     if (a[sort] == null || b[sort] == null)
       return +(a[sort] == null) - +(b[sort] == null);
@@ -546,71 +649,105 @@ function render() {
     visible.length === list.length
       ? String(list.length)
       : visible.length + " / " + list.length;
-  const maxima = (["up", "down"] as const).map((k) =>
-    Math.max(1, ...list.map((n) => n[k] || 0)),
-  );
-  $("columns").innerHTML =
-    "<tr>" +
-    columns
-      .map(
-        ([k, v]) =>
-          '<th data-key="' +
-          k +
-          '" class="sortable ' +
-          (k === "delay" ? "latency" : "") +
-          '">' +
-          v +
-          (sort === k ? (asc ? " ↑" : " ↓") : icon("sort")) +
-          "</th>",
-      )
-      .join("") +
-    "<th>操作</th></tr>";
+  const max = {
+    up: Math.max(1, ...list.map((n) => n.up || 0)),
+    down: Math.max(1, ...list.map((n) => n.down || 0)),
+  };
+  const head = shown
+    .map(([k, label, help]) => {
+      const state = sort === k ? (asc ? "ascending" : "descending") : "none";
+      return (
+        '<th scope="col" class="sortable ' +
+        k +
+        'Col" aria-sort="' +
+        state +
+        '"><button class="link" data-key="' +
+        k +
+        '" title="' +
+        help +
+        '">' +
+        (label.length > 2
+          ? '<span class="longLabel">' +
+            label +
+            '</span><span class="shortLabel">' +
+            label.replace("测速", "") +
+            "</span>"
+          : label) +
+        (k === "up" || k === "down" ? "<small>MiB/s</small>" : "") +
+        (sort === k ? (asc ? " ↑" : " ↓") : icon("sort")) +
+        "</button></th>"
+      );
+    })
+    .join("");
+  const header = "<tr>" + head + "<th>操作</th></tr>";
+  if (lastHeader !== header) {
+    $("columns").innerHTML = header;
+    lastHeader = header;
+  }
   $("rows").innerHTML =
     visible
       .map((n, i) => {
-        let active = n.name === g.leaf;
+        const active = n.name === g.leaf;
+        const probe = delaySamples.get(n.name);
+        const cells = shown
+          .map(([k, label]) => {
+            let value: string;
+            switch (k) {
+              case "name":
+                value =
+                  '<button class="name link" title="' +
+                  esc(n.name) +
+                  ' · 查看详情">' +
+                  displayName(n.name) +
+                  "</button>" +
+                  (active ? '<span class="tag">当前</span>' : "");
+                break;
+              case "factor":
+                value =
+                  n.factor == null
+                    ? '<span class="dim">—</span>'
+                    : '<span class="factor">' + n.factor + "×</span>";
+                break;
+              case "up":
+              case "down":
+                value = speedCell(n, k, max[k]);
+                break;
+              case "delay":
+                value =
+                  '<span title="' +
+                  (probe ? time(probe.ts) : "内核记录") +
+                  '">' +
+                  (n.delay
+                    ? n.delay + " ms"
+                    : n.delayFailed
+                      ? '<span class="failed">未通过</span>'
+                      : '<span class="dim">未测</span>') +
+                  "</span>";
+                break;
+              case "ts":
+                value = testRecord(n);
+                break;
+            }
+            return (
+              '<td class="metric-' +
+              k +
+              '" data-label="' +
+              label +
+              (k === "up" || k === "down" ? " MiB/s" : "") +
+              '">' +
+              value +
+              "</td>"
+            );
+          })
+          .join("");
         return (
           '<tr class="' +
           (active ? "active" : "") +
           '" data-i="' +
           i +
-          '"><td><button class="name link" title="' +
-          esc(n.name) +
           '">' +
-          displayName(n.name) +
-          "</button>" +
-          (n.sample === 2 ? '<span class="tag">轻测</span>' : "") +
-          (active ? '<span class="tag">本组选中</span>' : "") +
-          '</td><td class="latency">' +
-          (n.delay ? n.delay + " ms" : "—") +
-          "</td>" +
-          (["up", "down", "pu", "pd"] as const)
-            .map(
-              (k, j) =>
-                '<td title="' +
-                time(n[(["up_ts", "down_ts", "tu", "td"] as const)[j]]) +
-                '" class="' +
-                (["up", "down"][j] || "") +
-                '">' +
-                rate(n[k] || null) +
-                dropBadge(n.name, j) +
-                (j < 2 && n[k]
-                  ? '<span class="meter"><i style="width:' +
-                    Math.max(2, (100 * n[k]) / maxima[j]) +
-                    '%"></i></span>'
-                  : "") +
-                "</td>",
-            )
-            .join("") +
-          '<td class="muted" title="' +
-          time(n.ts) +
-          '">' +
-          (n.ts
-            ? time(n.ts)
-                .replace(/^\d+\//, "")
-                .slice(0, -3)
-            : "—") +
-          '</td><td><div class="op"><button class="link test">' +
+          cells +
+          '<td class="operations"><div class="op"><button class="link test">' +
           icon("gauge") +
           "测速</button>" +
           (g.type !== "Selector"
@@ -620,63 +757,71 @@ function render() {
         );
       })
       .join("") ||
-    '<tr><td class="empty" colspan="8">' +
+    '<tr><td class="empty" colspan="' +
+      (shown.length + 1) +
+      '">' +
       (list.length
         ? "没有匹配的节点，请调整搜索或筛选条件。"
         : "该策略组没有独立节点，请选择其他策略组。") +
       "</td></tr>";
 }
 $("columns").onclick = (e) => {
-  let k = (e.target as HTMLElement).dataset.key;
-  if (k) {
-    asc = k === sort ? !asc : ["name", "delay"].includes(k);
-    sort = k as typeof sort;
-    render();
+  const button = (e.target as Element).closest<HTMLButtonElement>(
+    "button[data-key]",
+  );
+  if (!button) return;
+  const k = button.dataset.key as NodeKey;
+  const initial = ["name", "delay", "factor"].includes(k);
+  if (sort === k && asc !== initial) sort = "";
+  else {
+    asc = sort === k ? !asc : initial;
+    sort = k;
   }
+  render();
+  $("rows").closest(".scroll").scrollTop = 0;
+  $("columns")
+    .querySelector<HTMLButtonElement>('[data-key="' + k + '"]')
+    .focus({ preventScroll: true });
 };
 $("group").onchange = () => {
   sort = "";
   $("filter").value = "all";
   $("query").value = "";
   render();
+  $("rows").closest(".scroll").scrollTop = 0;
 };
-$("query").oninput = $("filter").onchange = render;
+$("query").oninput = $("filter").onchange = () => {
+  render();
+  $("rows").closest(".scroll").scrollTop = 0;
+};
 let refreshId = 0;
-let drops = new Map();
+const drops = new Map<string, ReturnType<typeof quality>[]>();
 function renderQuality(series: Pick<Snapshot, "nodes">) {
-  const warnings: string[] = [];
+  let affected = 0;
   drops.clear();
   for (const n of series.nodes) {
     const qs = ([1, 2] as const).map((k) =>
       quality(n.tests, k, Number(localStorage.threshold) || 50),
     );
     if (n.profile === profileId) drops.set(n.name, qs);
-    qs.forEach((q, i) => {
-      if (q?.alert && Date.now() / 1000 - q.ts < 86400)
-        warnings.push(
-          n.label +
-            " · " +
-            parts(n.name).label +
-            " " +
-            (i ? "下载" : "上传") +
-            " ↓ " +
-            (-q.change).toFixed(1) +
-            "%",
-        );
-    });
+    if (qs.some((q) => q?.alert && Date.now() / 1000 - q.ts < 86400))
+      affected++;
   }
-  $("quality").classList.toggle("warn", !!warnings.length);
-  $("qualityText").textContent = warnings.length
-    ? "近 24 小时测速降幅　" +
-      warnings.slice(0, 2).join("　") +
-      (warnings.length > 2 ? " 等 " + warnings.length + " 项" : "")
-    : "近 24 小时 · 暂无达到 " +
-      (Number(localStorage.threshold) || 50) +
-      "% 降幅的可比测速记录";
+  $("quality").hidden = !affected;
+  $("qualityText").textContent =
+    "近 24 小时有 " +
+    affected +
+    " 个节点测速下降至少 " +
+    (Number(localStorage.threshold) || 50) +
+    "%";
 }
-function dropBadge(name: string, k: number) {
+function recentDrop(name: string, k: number, ts: number) {
   const q = drops.get(name)?.[k];
-  return q?.alert
+  return q?.alert && q.ts === ts && Date.now() / 1000 - ts < 86400 ? q : null;
+}
+function dropBadge(name: string, k: number, ts: number) {
+  const q = recentDrop(name, k, ts);
+  return q
     ? '<span class="drop" title="此前 ' +
         q.count +
         " 次同模式中位数 " +
@@ -700,6 +845,8 @@ async function refresh() {
     const changed = profileId && profileId !== p.profile;
     const role = routeKeys.find((k) => routeGroup(k)?.name === old);
     if (changed) {
+      delaySamples.clear();
+      failures.clear();
       exits = {};
       checkVersion++;
       checkedFor = "";
@@ -721,7 +868,10 @@ async function refresh() {
     statusInfo = s;
     hist = h.data;
     if (series?.nodes) renderQuality(series);
-    else $("qualityText").textContent = "趋势数据暂不可用";
+    else {
+      drops.clear();
+      $("quality").hidden = true;
+    }
     if (
       changed ||
       !$("group").matches(":focus") ||
@@ -741,17 +891,19 @@ async function refresh() {
     notice(e.message, true);
   }
 }
+let detailSeq = 0;
 async function details(n: Member & SpeedHistory) {
+  const id = ++detailSeq;
   $("detailName").textContent = n.name;
-  $("peaks").innerHTML = (["pu", "pd"] as const)
+  $("peaks").innerHTML = (["pd", "pu"] as const)
     .map(
       (k, i) =>
         "<div><small>" +
-        ["上传峰值", "下载峰值"][i] +
+        ["下载", "上传"][i] +
         "</small><b>" +
-        rate(n[k] || null) +
+        rate(n[k] ?? null) +
         "</b><small>" +
-        time(n[i ? "td" : "tu"]) +
+        time(n[i ? "tu" : "td"]) +
         "</small></div>",
     )
     .join("");
@@ -759,8 +911,9 @@ async function details(n: Member & SpeedHistory) {
   $("detail").showModal();
   try {
     let h = await api("history?node=" + encodeURIComponent(n.name));
+    if (id !== detailSeq) return;
     $("historyBody").innerHTML = h.data.length
-      ? "<table><thead><tr><th>测速时间</th><th>上传</th><th>下载</th><th>建连</th><th>测试数据</th></tr></thead><tbody>" +
+      ? "<table><thead><tr><th>测速时间</th><th>下载</th><th>上传</th><th>建连</th><th>测试数据</th></tr></thead><tbody>" +
         h.data
           .map(
             (t: {
@@ -774,12 +927,12 @@ async function details(n: Member & SpeedHistory) {
               "<tr><td>" +
               time(t.ts) +
               "</td><td>" +
-              rate(t.up) +
-              "</td><td>" +
               rate(t.down) +
               "</td><td>" +
-              t.ms +
-              " ms</td><td>" +
+              rate(t.up) +
+              "</td><td>" +
+              (t.ms == null ? "—" : t.ms + " ms") +
+              "</td><td>" +
               (t.payload == null
                 ? "—"
                 : (t.economy === 2 ? "轻测 " : t.economy ? "省流 " : "") +
@@ -790,7 +943,7 @@ async function details(n: Member & SpeedHistory) {
         "</tbody></table>"
       : '<div class="empty">这个节点还没有成功的测速记录。</div>';
   } catch (e) {
-    $("historyBody").textContent = e.message;
+    if (id === detailSeq) $("historyBody").textContent = e.message;
   }
 }
 function setup(kind: string, name?: string) {
@@ -804,7 +957,7 @@ function setup(kind: string, name?: string) {
   $("actionTitle").textContent = {
     switch: "切换节点",
     batch: "批量测速",
-    route: "测当前路由",
+    route: "测当前线路",
     single: "单节点测速",
   }[kind];
   $("target").textContent = route
@@ -892,10 +1045,21 @@ async function batchTest(params: URLSearchParams) {
             true,
           );
           break;
-        case "result":
+        case "result": {
+          const item = d.item,
+            key = item.requested_node;
+          if (item.delay_ms > 0)
+            delaySamples.set(key, { ms: item.delay_ms, ts: Date.now() / 1000 });
+          if (item.ok) failures.delete(key);
+          else
+            failures.set(key, {
+              message: item.error || "测速失败",
+              ts: Date.now() / 1000,
+            });
           hist = (await api("history")).data;
           render();
           break;
+        }
         case "done":
           if (d.cancelled) return notice("已停止，已完成的记录保留。");
           if (mode === "single") return notice(summary(d.results[0]));
@@ -1026,58 +1190,152 @@ $("ping").onclick = () =>
       return;
     notice("正在测量组内节点延迟…");
     let r = await api("proxies/delay", { group: group().name });
+    for (const [name, ms] of Object.entries<number>(r.delays || {}))
+      delaySamples.set(name, { ms, ts: Date.now() / 1000 });
     notice(r.available + " / " + r.total + " 个节点可用");
     sort = "delay";
     asc = true;
+    $("rows").closest(".scroll").scrollTop = 0;
   });
+let frozen = false,
+  routeFilter = "all",
+  pollId = 0;
+const moving = (c: LiveConnection) => c.down_rate + c.up_rate;
 function showLinks() {
-  let k = $("order").value as "up_rate" | "down_rate" | "upload" | "download",
-    q = $("host").value.toLowerCase();
-  let list = connections
-    .filter((c) => (c.host + c.node).toLowerCase().includes(q))
-    .sort((a, b) => b[k] - a[k]);
+  const k = $("order").value as
+    | "up_rate"
+    | "down_rate"
+    | "upload"
+    | "download"
+    | "speed";
+  const q = $("host").value.trim().toLowerCase();
+  const score = (c: LiveConnection) => (k === "speed" ? moving(c) : c[k]);
+  const list = connections
+    .filter((c) => {
+      if (
+        ![c.host, c.node, c.process, ...c.chains]
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      )
+        return false;
+      switch (routeFilter) {
+        case "moving":
+          return moving(c) > 0;
+        case "direct":
+          return c.node === "DIRECT";
+        case "proxy":
+          return (
+            !!c.node &&
+            !["DIRECT", "PASS", "REJECT", "REJECT-DROP", "COMPATIBLE"].includes(
+              c.node,
+            )
+          );
+        default:
+          return true;
+      }
+    })
+    .sort(
+      (a, b) =>
+        score(b) - score(a) || b.download + b.upload - a.download - a.upload,
+    );
+  $("connected").textContent = String(connections.length);
+  $("moving").textContent = String(
+    connections.filter((c) => moving(c) > 0).length,
+  );
+  $("liveDown").innerHTML = rate(
+    connections.reduce((s, c) => s + c.down_rate, 0),
+    true,
+    true,
+  );
+  $("liveUp").innerHTML = rate(
+    connections.reduce((s, c) => s + c.up_rate, 0),
+    true,
+    true,
+  );
   $("total").textContent = list.length + " 条";
-  $("links").innerHTML = list
-    .map(
-      (c) =>
-        '<tr><td title="' +
-        esc(c.rule) +
-        '">' +
-        esc(c.host) +
-        '</td><td title="' +
-        esc(c.chains.join(" → ")) +
-        '">' +
-        esc(c.node) +
-        '</td><td class="up">' +
-        rate(c.up_rate) +
-        '</td><td class="down">' +
-        rate(c.down_rate) +
-        "</td><td>" +
-        rate(c.upload, false) +
-        "</td><td>" +
-        rate(c.download, false) +
-        '</td><td><button data-id="' +
-        esc(c.id) +
-        '" class="link">断开</button></td></tr>',
-    )
-    .join("");
+  const speed = (v: number) =>
+    v > 0 ? rate(v) : '<span class="idle">0 B/s</span>';
+  $("links").innerHTML =
+    list
+      .map((c) => {
+        const target = c.host || "未知地址";
+        const sub = [c.process, c.network?.toUpperCase(), c.port]
+          .filter(Boolean)
+          .join(" · ");
+        const line =
+          c.node === "DIRECT"
+            ? '<span class="direct">直连</span>'
+            : esc(c.node || "未知");
+        return `<tr><td><button class="link destination" data-info="${esc(c.id)}" title="${esc(target)} · 连接详情"><i class="${moving(c) > 0 ? "flowing" : ""}"></i>${esc(target)}</button><small>${esc(sub)}</small></td>
+ <td title="${esc(c.chains.join(" → "))}">${line}</td>
+ <td class="down">${speed(c.down_rate)}</td><td class="up">${speed(c.up_rate)}</td>
+ <td title="下载 ${rate(c.download, false)} · 上传 ${rate(c.upload, false)}">${rate(c.download + c.upload, false)}</td>
+ <td><button class="link disconnect" data-id="${esc(c.id)}">断开</button></td></tr>`;
+      })
+      .join("") ||
+    '<tr><td colspan="6" class="empty">' +
+      (connections.length ? "没有符合条件的连接" : "暂无活跃连接") +
+      "</td></tr>";
 }
 async function poll() {
-  if (!$("connections").hidden && !document.hidden) {
-    try {
-      connections = (await api("connections")).connections;
-      showLinks();
-    } catch (e) {
-      notice(e.message, true);
-    }
+  if ($("connections").hidden || document.hidden || frozen) return;
+  const id = ++pollId;
+  try {
+    const data = await api("connections");
+    if (id !== pollId) return;
+    connections = data.connections;
+    $("updated").textContent =
+      "已刷新 " + new Date().toTimeString().slice(0, 8);
+    showLinks();
+  } catch (e) {
+    if (id === pollId) $("updated").textContent = "刷新失败，正在重试";
   }
 }
+$("freeze").onclick = () => {
+  frozen = !frozen;
+  ++pollId;
+  $("freeze").textContent = frozen ? "继续刷新" : "暂停刷新";
+  $("freeze").setAttribute("aria-pressed", String(frozen));
+  if (!frozen) poll();
+};
+$("routes").onclick = (e) => {
+  const b = (e.target as Element).closest("button");
+  if (!b) return;
+  routeFilter = b.dataset.route;
+  for (const item of $("routes").querySelectorAll("button"))
+    item.setAttribute("aria-pressed", String(item === b));
+  showLinks();
+  $("links").closest(".scroll").scrollTop = 0;
+};
 $("order").onchange = $("host").oninput = showLinks;
 $("links").onclick = async (e) => {
-  let id = (e.target as HTMLElement).dataset.id;
-  if (id && confirm("断开这条连接？")) {
+  const b = (e.target as Element).closest("button");
+  if (!b) return;
+  const c = connections.find((x) => x.id === (b.dataset.info ?? b.dataset.id));
+  if (!c) return;
+  if (b.dataset.info) {
+    $("targetName").textContent = c.host || "连接详情";
+    $("connectionData").innerHTML = [
+      ["进程", c.process],
+      ["协议", c.network],
+      ["目标端口", c.port],
+      ["来源端口", c.source_port],
+      ["路由链", c.chains.join(" → ")],
+      ["匹配规则", [c.rule, c.rule_payload].filter(Boolean).join(" · ")],
+      ["建立时间", c.start ? new Date(c.start).toLocaleString() : ""],
+      ["累计下载", rate(c.download, false)],
+      ["累计上传", rate(c.upload, false)],
+    ]
+      .map(([key, v]) => "<dt>" + key + "</dt><dd>" + esc(v || "—") + "</dd>")
+      .join("");
+    ($("connectionInfo") as HTMLDialogElement).showModal();
+  } else if (confirm("断开到 " + c.host + " 的这条连接？")) {
     try {
-      await api("connections/close", { id });
+      await api("connections/close", { id: c.id });
+      ++pollId;
+      connections = connections.filter((x) => x.id !== c.id);
+      showLinks();
       poll();
     } catch (e) {
       notice(e.message, true);
@@ -1100,6 +1358,7 @@ function showPage() {
     else $(key).removeAttribute("aria-current");
   }
   $("overview").hidden = health;
+  $("overview").classList.toggle("liveOnly", live);
   $("trends").hidden = !health;
   $("connections").hidden = !live;
   $("nodes").hidden = id !== "home";
@@ -1167,244 +1426,351 @@ setInterval(() => {
   )
     refresh();
 }, 15000);
+const picker = $("bestDialog"),
+  modeInput = () =>
+    $("bestForm").querySelector<HTMLInputElement>("input[name=mode]:checked")
+      .value;
 let bestTimer: number,
   previewTimer: number,
   previewSeq = 0,
-  canRun = false,
-  comparing = false;
+  pollSeq = 0,
+  invSeq = 0;
+let canRun = false,
+  comparing = false,
+  loading = false,
+  checking = false;
+let inventory: Subscription[] = [];
 function bestBody() {
+  const mode = modeInput();
   return {
     profile: $("bestProfile").value,
     node: $("bestNode").value,
-    mode: $("bestMode").value,
+    mode,
     role: $("bestRole").value,
-    metric: $("bestMetric").value,
-    budget: +$("bestBudget").value,
-    auto: $("bestAuto").checked,
+    metric: mode === "latency" ? "delay" : $("bestMetric").value,
+    budget: mode === "latency" ? 4.5 : +$("bestBudget").value,
+    auto: mode !== "latency" && $("bestAuto").checked,
   };
 }
-function bestButton() {
-  $("bestGo").textContent = comparing
-    ? "选优进行中…"
-    : $("bestAuto").checked
-      ? "一键选优并应用"
-      : "只比较，不切换";
-  $("bestGo").disabled = comparing || !canRun;
+async function pickPost(path: string, body: object) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-FlClash": "best" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw Error(data.error || "请求失败");
+  return data;
 }
+function bestButton(error = "") {
+  const { auto, mode } = bestBody();
+  $("bestGo").textContent = comparing
+    ? "选优中…"
+    : auto
+      ? "比较并切换"
+      : mode === "latency"
+        ? "测延迟"
+        : "开始比较";
+  $("bestGo").disabled = comparing || checking || loading || !canRun;
+  $("autoWarning").hidden = !auto;
+  $("pickHint").classList.toggle("bad", !!error);
+  $("pickHint").textContent =
+    error || (auto ? "完成后核验出口" : "保持当前线路");
+}
+function showResults(show: boolean) {
+  $("bestForm").hidden = show;
+  $("resultPane").hidden = !show;
+  $("editBest").setAttribute("aria-pressed", String(!show));
+  $("viewBest").setAttribute("aria-pressed", String(show));
+  if (show) $("resultList").scrollTop = 0;
+}
+$("editBest").onclick = $("again").onclick = () => {
+  if (comparing) return;
+  if (!$("resultPane").hidden) $("bestAuto").checked = false;
+  showResults(false);
+  bestOptions();
+};
+$("viewBest").onclick = () => showResults(true);
+$("closeBest").onclick = () => picker.close();
 function bestOptions() {
-  const latency = $("bestMode").value === "latency";
-  $("bestAuto").disabled =
-    $("bestMetric").disabled =
+  const opts = bestBody(),
+    latency = opts.mode === "latency";
+  $("budgetLine").hidden =
+    $("autoPanel").hidden =
     $("bestBudget").disabled =
+    $("bestMetric").disabled =
       latency;
-  $("presets").hidden = latency;
   if (latency) $("bestAuto").checked = false;
+  $("metricLabel").hidden = latency;
+  $("smartNote").hidden = opts.mode !== "smart";
+  for (const b of $("presets").querySelectorAll("button"))
+    b.setAttribute("aria-pressed", String(+b.textContent === opts.budget));
   const seq = ++previewSeq;
   clearTimeout(previewTimer);
   canRun = false;
   bestButton();
-  if (!$("bestBudget").checkValidity()) {
-    $("bestCost").textContent = "请输入 0.25 到 16384 MiB，步长 0.25";
+  $("allocation").hidden = true;
+  if (loading) {
+    $("bestCost").textContent = "读取订阅中…";
     return;
   }
-  $("bestCost").textContent = "计算名额中…";
+  if (!$("bestBudget").checkValidity()) {
+    $("bestCost").textContent = "请输入 0.25 至 16384 MiB，以 0.25 为步长";
+    return;
+  }
+  $("bestCost").textContent = "正在估算…";
   previewTimer = setTimeout(async () => {
     try {
-      const r = await fetch("/api/best/preview", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-FlClash": "best",
-        },
-        body: JSON.stringify(bestBody()),
-      });
-      const d = await r.json();
+      const d: Preview = await pickPost("/api/best/preview", opts);
       if (seq !== previewSeq) return;
-      if (!r.ok) throw Error(d.error);
       canRun = d.count > 0;
-      if (latency) {
+      if (!canRun)
         $("bestCost").textContent = d.probes
-          ? "仅检测 " + d.probes + " 个节点的延迟，会产生少量请求流量。"
-          : "没有匹配的节点或独立分组";
-        bestButton();
-        return;
-      }
-      $("bestCost").innerHTML =
-        "<b>" +
-        (canRun
-          ? "首轮预计 " + d.count + " 个 · 预留 " + amount(d.reserved / 1048576)
-          : "没有可用名额，请检查独立分组、候选与日月额度") +
-        "</b>" +
-        d.groups
+          ? "预算不足，请增加预算或检查剩余额度"
+          : "没有可测节点，请更换线路或订阅";
+      else if (latency)
+        $("bestCost").textContent =
+          "检测 " + d.probes + " 个节点的延迟，仅发送小请求";
+      else {
+        $("bestCost").innerHTML =
+          "<span>预筛 <b>" +
+          d.probes +
+          "</b>个</span><span>首轮 <b>" +
+          d.count +
+          "</b>个</span><span>预留 <b>" +
+          amount(d.reserved / 1048576) +
+          "</b></span>";
+        $("allocation").hidden = false;
+        $("shares").innerHTML = d.groups
           .map(
-            (g: { label: string; count: number }) =>
-              '<div style="display:flex;justify-content:space-between;gap:6px;margin-top:5px;overflow-wrap:anywhere;color:' +
-              (g.count ? "#414865" : "#994316") +
-              '"><span>' +
+            (g) =>
+              '<div><span title="' +
               esc(g.label) +
-              '</span><b style="white-space:nowrap">' +
+              '">' +
+              esc(g.label) +
+              '</span><progress aria-label="' +
+              esc(g.label) +
+              '" value="' +
+              g.count +
+              '" max="' +
+              d.count +
+              '"></progress><b>' +
               g.count +
               " 个</b></div>",
           )
-          .join("") +
-        "<small>本轮有效上限 " +
-        amount(d.limit / 1048576) +
-        " · 延迟预筛 " +
-        d.probes +
-        " 个 · 首轮全测约 " +
-        amount(d.full / 1048576) +
-        " · 追加阶段按余额分配" +
-        " · 计划中 " +
-        d.unknown +
-        " 个倍率未知</small>";
-      bestButton();
-    } catch (err) {
-      if (seq === previewSeq) $("bestCost").textContent = err.message;
-    }
-  }, 200);
-}
-function drawBest(d: Comparison) {
-  clearTimeout(bestTimer);
-  comparing = !!d.running;
-  bestButton();
-  $("halt").hidden = !d.running;
-  $("bestUsage").textContent = d.limit
-    ? (d.running ? "当前" : "上轮") +
-      "已尝试 " +
-      d.attempts +
-      " 个 · 计入预算 " +
-      amount(d.charged / 1048576) +
-      " / " +
-      amount(d.limit / 1048576)
-    : "";
-  $("bestStatus").textContent = d.message || "";
-  $("bestStatus").style.color = d.error ? "#ad3424" : "#47426b";
-  $("bestResults").innerHTML =
-    (d.results || [])
-      .map(
-        (r, i) =>
-          '<div style="padding:12px 0;border-bottom:1px solid #e6e8ee;overflow-wrap:anywhere"><b>' +
-          (d.running ? "" : i + 1 + ". ") +
-          esc(r.node) +
-          '</b><small style="display:block">' +
-          esc(r.label) +
+          .join("");
+        $("budgetNote").textContent =
+          "有效预算 " +
+          amount(d.limit / 1048576) +
+          " · 首轮全测 " +
+          amount(d.full / 1048576) +
           " · " +
-          (r.stage === "latency"
-            ? "延迟检测</small>" + r.delay + " ms</div>"
-            : ({
-                quick: "省流",
-                light: "轻测",
-                full: "精测",
-                repeat: "复测",
-              }[r.stage] || "") +
-              " × " +
-              r.rounds +
-              '</small><span class="up">↑ ' +
-              rate(r.up_bps) +
-              '</span>　<span class="down">↓ ' +
-              rate(r.down_bps) +
-              "</span>　" +
-              r.delay +
-              " ms</div>"),
-      )
-      .join("") +
-    "<p>" +
-    esc((d.skipped || []).join(" · ")) +
-    "</p>";
-  if (d.running) bestTimer = setTimeout(() => pollBest(true), 1100);
-  else if (d.message) {
-    notice(d.message, d.error);
-    refresh();
-  }
+          d.unknown +
+          " 个倍率未知";
+      }
+      bestButton();
+    } catch (e) {
+      if (seq === previewSeq) $("bestCost").textContent = e.message;
+    }
+  }, 180);
 }
-async function pollBest(ongoing: boolean) {
-  try {
-    const d = await api("best");
-    if (ongoing || d.running || d.message) drawBest(d);
-  } catch (e) {
-    $("bestStatus").textContent = e.message;
-    if (ongoing) bestTimer = setTimeout(() => pollBest(true), 2500);
-  }
-}
-let inventory: Subscription[] = [],
-  invSeq = 0;
 function listNodes() {
-  const profile = inventory.find((v) => v.id === $("bestProfile").value);
+  const profile = inventory.find((p) => p.id === $("bestProfile").value);
+  const last = $("bestNode").value;
   $("bestNode").replaceChildren(
-    new Option("全部候选", ""),
+    new Option("全部节点", ""),
     ...(profile?.nodes || []).map((n) => new Option(n, n)),
   );
-  $("bestNode").disabled = !profile;
+  if (profile?.nodes.includes(last)) $("bestNode").value = last;
+  $("nodeLabel").hidden = $("bestNode").disabled = !profile;
   bestOptions();
 }
 async function loadProfiles() {
-  const seq = ++invSeq;
-  ++previewSeq;
-  clearTimeout(previewTimer);
-  canRun = false;
-  bestButton();
-  $("bestCost").textContent = "读取候选中…";
+  const seq = ++invSeq,
+    previous = $("bestProfile").value;
+  loading = true;
   $("bestProfile").disabled = $("bestNode").disabled = true;
+  $("nodeLabel").hidden = true;
+  bestOptions();
   try {
-    const r = await fetch("/inventory", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: $("bestRole").value }),
+    const items: Subscription[] = await pickPost("/inventory", {
+      role: $("bestRole").value,
     });
-    const items: Subscription[] & { error?: string } = await r.json();
     if (seq !== invSeq) return;
-    if (!r.ok) throw Error(items.error);
     inventory = items;
     $("bestProfile").replaceChildren(
       new Option("全部订阅", ""),
       ...items.map((v) => new Option(v.label + " · " + v.nodes.length, v.id)),
     );
-    $("bestProfile").disabled = false;
+    if (items.some((v) => v.id === previous)) $("bestProfile").value = previous;
+    loading = $("bestProfile").disabled = false;
     listNodes();
   } catch (e) {
-    $("bestCost").textContent = e.message;
+    if (seq === invSeq) {
+      $("bestCost").textContent = e.message;
+      bestButton("读取失败，请重新选择线路");
+    }
   }
 }
+function drawBest(d: Comparison, open: boolean) {
+  clearTimeout(bestTimer);
+  const finished = comparing && !d.running;
+  comparing = !!d.running;
+  $("viewBest").disabled = false;
+  $("viewBest").textContent = comparing ? "进行中" : "结果";
+  $("editBest").disabled = comparing;
+  $("again").hidden = comparing;
+  $("halt").hidden = !comparing;
+  $("best").innerHTML = icon("gauge") + (comparing ? "选优中…" : "节点选优");
+  bestButton();
+  const rows = d.results || [],
+    latency = rows[0]?.stage === "latency";
+  $("bestStatus").parentElement.dataset.state = comparing
+    ? "running"
+    : d.error
+      ? "error"
+      : "done";
+  const stages: Record<string, string> = {
+    quick: "省流",
+    light: "轻测",
+    full: "精测",
+    repeat: "复测",
+    latency: "延迟",
+  };
+  $("bestStatus").textContent = (d.message || "正在选优…").replace(
+    /^(quick|light|full|repeat)(?= )/,
+    (key) => stages[key],
+  );
+  $("bestUsage").textContent =
+    "已尝试 " +
+    (d.attempts || 0) +
+    " 次 · 通过 " +
+    rows.length +
+    " 个" +
+    (d.limit && !latency
+      ? " · 已用 " +
+        amount(d.charged / 1048576) +
+        " / " +
+        amount(d.limit / 1048576)
+      : "");
+  $("resultHint").textContent = comparing
+    ? "关闭后继续运行"
+    : "按本轮实测结果排序";
+
+  $("bestResults").innerHTML = rows.length
+    ? "<table><thead><tr><th>#</th><th>节点 / 订阅</th>" +
+      (latency ? "" : "<th>上传</th><th>下载</th>") +
+      "<th>延迟</th></tr></thead><tbody>" +
+      rows
+        .map(
+          (r, i) =>
+            "<tr><td>" +
+            (i + 1) +
+            "</td><td><b>" +
+            esc(r.node) +
+            "</b><small>" +
+            esc(r.label) +
+            " · " +
+            stages[r.stage] +
+            (r.rounds > 1 ? " × " + r.rounds : "") +
+            "</small></td>" +
+            (latency
+              ? ""
+              : '<td class="up">' +
+                rate(r.up_bps) +
+                '</td><td class="down">' +
+                rate(r.down_bps) +
+                "</td>") +
+            "<td>" +
+            r.delay +
+            " ms</td></tr>",
+        )
+        .join("") +
+      "</tbody></table>"
+    : "<p>" + (comparing ? "等待首个测速结果…" : "没有通过检测的节点") + "</p>";
+  const skipped = d.skipped || [];
+  $("skipped").hidden = !skipped.length;
+  $("skipped").querySelector("summary").textContent =
+    "跳过 " + skipped.length + " 个订阅";
+  $("skipped").querySelector("div").textContent = skipped.join("\n");
+  if (open) showResults(true);
+  if (comparing) bestTimer = setTimeout(() => pollBest(false), 1100);
+  else if (finished) {
+    if (!picker.open) notice(d.message, d.error);
+    refresh();
+  }
+}
+async function pollBest(open: boolean) {
+  const seq = ++pollSeq;
+  try {
+    const d: Comparison = await api("best");
+    if (seq !== pollSeq) return;
+    checking = false;
+    if (d.running || d.message) drawBest(d, open && !!d.running);
+    else bestButton();
+  } catch (e) {
+    if (seq !== pollSeq) return;
+    if (comparing) $("bestStatus").textContent = "连接中断，正在重试…";
+    else $("bestCost").textContent = "正在重新连接…";
+    bestTimer = setTimeout(() => pollBest(open), 2500);
+  }
+}
+$("halt").onclick = async () => {
+  $("halt").disabled = true;
+  try {
+    await pickPost("/stop", {});
+    $("halt").textContent = "正在停止…";
+  } catch (e) {
+    $("halt").disabled = false;
+    $("bestStatus").textContent = e.message;
+  }
+};
+$("best").onclick = () => {
+  if (busy) return;
+  clearTimeout(bestTimer);
+  checking = true;
+  $("bestAuto").checked = false;
+  $("allocation").removeAttribute("open");
+  showResults(comparing);
+  picker.showModal();
+  $("pickSettings").scrollTop = 0;
+  loadProfiles();
+  pollBest(true);
+};
 $("bestProfile").onchange = listNodes;
 $("bestNode").onchange = bestOptions;
 $("bestRole").onchange = loadProfiles;
-$("best").onclick = () => {
-  if (busy) return;
-  $("bestAuto").checked = false;
-  loadProfiles();
-  $("bestDialog").showModal();
-  pollBest(false);
-};
 $("bestBudget").value = localStorage.getItem("bestBudget") || "4.5";
 $("bestBudget").oninput =
   $("bestMode").onchange =
   $("bestMetric").onchange =
     bestOptions;
-$("bestAuto").onchange = bestButton;
+$("bestAuto").onchange = () => {
+  bestButton();
+  if ($("bestAuto").checked)
+    $("autoWarning").scrollIntoView({ block: "nearest" });
+};
 $("presets").onclick = (e) => {
-  if ((e.target as HTMLElement).tagName === "BUTTON") {
-    $("bestBudget").value = (e.target as HTMLElement).textContent;
+  if (e.target instanceof HTMLButtonElement) {
+    $("bestBudget").value = e.target.textContent;
     bestOptions();
   }
 };
 $("bestForm").onsubmit = async (e) => {
   e.preventDefault();
-  if (!canRun || comparing) return;
+  if ($("bestGo").disabled) return;
+  const body = bestBody();
+  if (body.mode !== "latency")
+    localStorage.setItem("bestBudget", String(body.budget));
+  ++pollSeq;
   comparing = true;
   bestButton();
-  localStorage.setItem("bestBudget", $("bestBudget").value);
+  $("halt").disabled = false;
+  $("halt").textContent = "停止选优";
   try {
-    const r = await fetch("/api/best", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-FlClash": "best" },
-      body: JSON.stringify(bestBody()),
-    });
-    const result = await r.json();
-    if (!r.ok) throw Error(result.error);
-    drawBest(result);
+    drawBest(await pickPost("/api/best", body), true);
   } catch (err) {
-    $("bestStatus").textContent = err.message;
     comparing = false;
-    bestButton();
+    bestButton(err.message);
   }
 };

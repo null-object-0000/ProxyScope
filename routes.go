@@ -187,7 +187,11 @@ func (a *App) groupInfo(c Client, status bool) (M, error) {
 			if real {
 				count++
 			}
-			nodes = append(nodes, M{"name": n, "type": p[n].Type, "delay": p[n].delay(), "is_real": real})
+			member := M{"name": n, "type": p[n].Type, "delay": p[n].delay(), "is_real": real}
+			if f := factor(n); f >= 0 {
+				member["factor"] = f
+			}
+			nodes = append(nodes, member)
 		}
 		groups = append(groups, M{"name": name, "type": g.Type, "now": g.Now, "leaf": leaf, "leaf_delay": p[leaf].delay(), "chain": p.chain(name), "nodes": nodes, "real_count": count, "total_count": len(nodes)})
 	}

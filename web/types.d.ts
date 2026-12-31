@@ -34,6 +34,7 @@ interface Snapshot {
   health: Health;
 }
 interface Member {
+  factor?: number;
   name: string;
   is_real: boolean;
   delay: number | null;
@@ -53,6 +54,8 @@ interface SpeedHistory {
   pu?: number;
   pd?: number;
   ts?: number;
+  up_sample?: number;
+  down_sample?: number;
   up_ts?: number;
   down_ts?: number;
   tu?: number;
@@ -60,6 +63,12 @@ interface SpeedHistory {
   sample?: number;
 }
 interface LiveConnection {
+  process: string;
+  network: string;
+  port: string;
+  source_port: string;
+  rule_payload: string;
+  start: string;
   id: string;
   host: string;
   node: string;
@@ -98,4 +107,13 @@ interface Subscription {
   id: string;
   label: string;
   nodes: string[];
+}
+interface Preview {
+  count: number;
+  probes: number;
+  limit: number;
+  reserved: number;
+  full: number;
+  unknown: number;
+  groups: { label: string; count: number }[];
 }

@@ -31,7 +31,7 @@ npm install -g proxyscope@latest
 proxyscope
 ```
 
-离线安装可从 [GitHub Releases](https://github.com/null-object-0000/ProxyScope/releases/latest) 下载 npm 压缩包，在下载目录运行 `npm install -g ./proxyscope-0.5.0.tgz`。文件名以实际版本为准。
+离线安装可从 [GitHub Releases](https://github.com/null-object-0000/ProxyScope/releases/latest) 下载 npm 压缩包，在下载目录运行 `npm install -g ./proxyscope-0.6.0.tgz`。文件名以实际版本为准。
 
 ## 下载独立程序
 
@@ -75,7 +75,7 @@ chmod +x ProxyScope-Linux-X64
 ./ProxyScope-Linux-X64 --flclash --tools --open
 ```
 
-打开 [本机面板](http://127.0.0.1:9109/) 后，通过顶部导航切换「节点测速」「活跃连接」「质量与巡检」。进入 **节点测速 → 一键选优**，先选「目标线路」，再选订阅和节点。想知道另一个订阅快不快，可以先选「只测延迟」，再用「省流」比较上下行。保留「自动应用本轮第一名」未勾选，当前线路就会保持不变。
+打开 [本机面板](http://127.0.0.1:9109/) 后，通过顶部导航切换「节点测速」「活跃连接」「质量与巡检」。进入 **节点测速 → 节点选优**，先选「目标线路」，再选订阅和节点。想知道另一个订阅快不快，可以先选「仅延迟」，再用「省流」比较上下行。默认只比较，当前线路保持不变。需要自动切换时，打开「自动切换到第一名」。在「结果」中查看进度、排名和切换状态。
 
 跨订阅比较还需要 Linux 的 `ip` 命令和 [Mihomo](https://github.com/MetaCubeX/mihomo/releases)。将解压后的 Mihomo 可执行文件放在 `~/.local/lib/proxyscope/mihomo`，并赋予执行权限。勾选自动应用后，如果第一名属于另一个订阅，FlClash 会重启，连接会短暂中断。
 
@@ -134,11 +134,11 @@ chmod +x ProxyScope-Linux-X64
 
 ## 测速要用多少流量
 
-平时看面板只读取本机连接。通用模式测一次上下行约用 **0.75 MiB**。Linux FlClash 的「一键选优」可以先填预算，查看预计能测多少个节点。
+平时看面板只读取本机连接。通用模式测一次上下行约用 **0.75 MiB**。Linux FlClash 的「节点选优」可以先填预算，查看预计能测多少个节点。
 
 | 你的目标 | 建议模式 | 预计测试流量 |
 | --- | --- | --- |
-| 先排除连不上的节点 | 只测延迟 | 少量请求，不传测速文件 |
+| 先排除连不上的节点 | 仅延迟 | 少量请求，不传测速文件 |
 | 流量有限，快速比较 | 省流 | 每个节点 0.75 MiB，10 个约 7.5 MiB |
 | 从很多节点中挑几个表现好的 | 智能 | 每个轻测 192 KiB，入围后每次精测或复测 8 MiB |
 | 尽量测遍所有候选 | 全面 | 每个节点 8 MiB，10 个约 80 MiB |

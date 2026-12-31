@@ -184,6 +184,26 @@ func TestHistoryAndMetrics(t *testing.T) {
 		}
 	}
 }
+func TestHistoryIndependentDirections(t *testing.T) {
+	a := newApp(t, true)
+	_, err := a.hist.Exec(`insert into tests(profile,node,ts,up,down,economy) values
+    (42,'a',1,10,20,0), (42,'a',2,30,null,1), (42,'a',3,null,40,2),
+    (42,'a',3,null,50,2), (43,'a',4,12,99,0)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := a.history("42", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := data.(map[string]M)["a"]
+	for key, want := range map[string]float64{"up": 30, "down": 50, "up_ts": 2, "down_ts": 3, "up_sample": 1, "down_sample": 2, "ts": 3} {
+		if num(row[key]) != want {
+			t.Errorf("%s = %v, want %v", key, row[key], want)
+		}
+	}
+}
+
 func TestLegacyDB(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, "flclashctl"), 0700)

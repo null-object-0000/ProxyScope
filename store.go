@@ -351,7 +351,7 @@ func analyze(tests []Sample, network M) M {
 }
 func (s *Store) history(pid, node string) (any, error) {
 	if node != "" {
-		return query(s.hist, "select ts,up,down,ms,payload,economy from tests where profile=? and node=? order by ts desc limit 100", pid, node)
+		return query(s.hist, "select ts,up,down,ms,payload,economy from tests where profile=? and node=? order by ts desc,rowid desc limit 100", pid, node)
 	}
 	data := map[string]M{}
 	rows, e := query(s.hist, "select * from peaks where profile=?", pid)
@@ -361,7 +361,7 @@ func (s *Store) history(pid, node string) (any, error) {
 	for _, r := range rows {
 		data[str(r["node"])] = r
 	}
-	rows, e = query(s.hist, `select node,ts,up,down,economy from tests where profile=? order by ts desc`, pid)
+	rows, e = query(s.hist, `select node,ts,up,down,economy from tests where profile=? order by ts desc,rowid desc`, pid)
 	for _, r := range rows {
 		n := str(r["node"])
 		if data[n] == nil {
@@ -377,6 +377,7 @@ func (s *Store) history(pid, node string) (any, error) {
 			if r[k] != nil && item[k] == nil {
 				item[k] = r[k]
 				item[k+"_ts"] = r["ts"]
+				item[k+"_sample"] = r["economy"]
 			}
 		}
 	}
