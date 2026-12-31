@@ -1,81 +1,106 @@
 # ProxyScope
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-6253ce.svg)](LICENSE)
+**节点延迟只有 50 ms，为什么上传文件还是很慢？** ProxyScope 把上传、下载和延迟分开测，再和这个节点过去一周的表现对比。你可以看到慢的是哪个方向、从什么时候开始，以及换个节点值不值得。
 
-在本机对比代理节点的上下行、延迟与稳定性，发现线路降速。默认只读，代理、订阅、规则和 TUN 继续由原客户端管理。
+[下载最新版](https://github.com/null-object-0000/ProxyScope/releases/latest) · [首次启动](#首次启动) · [测速要用多少流量](#测速要用多少流量) · [进阶指南](docs/guide.md)
 
-[下载最新版本和配置示例](https://github.com/null-object-0000/ProxyScope/releases/latest) · 预编译程序无需安装 Python。
+ProxyScope 配合你正在用的代理客户端工作。在终端运行一条命令，浏览器就会打开本地面板。下载版无需安装 Python。默认只读，不会自动切换节点或定时跑测速。
 
-## 快速开始
+![线路质量页示例，东京节点上传下降 80%，新加坡节点下载下降 65%](docs/quality.png)
 
-Python 3.10+。通用监控只用标准库。复制 `clients.example.json` 为 `clients.local.json`，填写本机 Clash 兼容控制端地址。每个来源使用唯一、稳定的 name。secret_env 是存放密钥的环境变量名，proxy_port 是按需测速用的 HTTP 或混合端口。
+*图中使用示例数据。东京 01 的下载速度没变，上传却从 4 MB/s 降到约 820 KB/s。点「查看」就能对照每次测速记录。*
 
-```sh
-python3 scope.py --config clients.local.json --open
-# 只测该客户端当前到 speed.cloudflare.com 的实际路线
-python3 scope.py --config clients.local.json --probe Mihomo
-```
+## 首次启动
 
-通用模式可同时采集多个客户端的 /connections，按来源与节点区分。客户端切换订阅后，同名节点可能共用历史。单次主动测速核对 CONNECT 源端口和节点，下载 512 KiB、上传 256 KiB。代理侧没有可核对的连接就跳过。
+先打开代理客户端，确认它已启用本地外部控制器（External Controller）。下载与你系统匹配的程序，在下载目录打开终端。
 
-## Linux FlClash
-
-只监控可运行 `python3 scope.py --flclash`。与其他客户端同时监控时追加 `--config clients.local.json`，同一控制端只添加一次。要使用本地工具，在已有 FlClash 且启用本地 external-controller 的机器上运行以下命令。
-
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scope.py --flclash --tools --alias 9099 --open
-```
-
-- [线路质量](http://127.0.0.1:9109/quality) 可看趋势、降速、流量预算、诊断和巡检。[节点测速](http://127.0.0.1:9109/nodes) 可查看分流、节点、峰值和活跃连接。可选的 9099 端口打开同一服务的节点页。
-- 默认数据目录为 ~/.local/share/com.follow.clash，程序目录为 /opt/FlClash。可用 FLCLASH_DATA_DIR、FLCLASH_INSTALL_DIR 覆盖。只使用可信的本地配置。切勿将面板转发到其他机器。
-- 独立测速组默认为「⚡ 测速专用」，可通过 FLCLASH_SPEED_GROUP 指定。巡检要求测速域名已由 FlClash 规则指向该组。跨配置比较另外需要 Linux 的 ip 命令，以及自行安装到 ~/.local/lib/proxyscope/mihomo 的可执行程序。Mihomo 不随本项目分发。
-- 跨配置选优读取各订阅本地 YAML，为候选启动临时回环内核，绑定默认网卡，不启动 TUN。可选单个订阅、单个节点或全部。只比较时保持当前选择。支持直接列出节点的 select 组、普通域名规则和默认规则。外部提供器、链式代理、复杂规则集可能无法解析。站点探测只检查网络连通性，无法验证账号权限。
-- 默认线路与 ChatGPT、Claude、Gemini、Copilot 依据各自域名解析。未识别出独立 AI 组时可核验当前站点路径，不自动改写默认组。手动切换影响新连接。勾选自动应用后，跨配置会重启 FlClash，可能启用其自动运行并引起短暂断网。应用后核验连接链，失败尝试恢复原订阅与选择。原选择在选优期间发生变化时放弃应用。
-
-## 测速和预算
-
-| 方式 | 流程 | 每个节点的测试载荷 |
+| 系统 | 下载程序 | 从哪里开始 |
 | --- | --- | --- |
-| 只测延迟 | 检测目标候选，不切换 | 仅探测请求 |
-| 省流 | 参考历史缩小范围，按延迟筛选 | 768 KiB |
-| 智能 | 全候选延迟预筛，预算内轮流轻测，最多 15 个精测、5 个复测 | 192 KiB + 每轮精测或复测 8 MiB |
-| 全面 | 逐个测试延迟可用且预算允许的节点 | 8 MiB |
+| Windows x64 | [ProxyScope-Windows-X64.exe](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Windows-X64.exe) | [通用模式](#通用模式) |
+| macOS 苹果芯片 | [ProxyScope-macOS-ARM64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-macOS-ARM64) | [通用模式](#通用模式) |
+| Linux x64 | [ProxyScope-Linux-X64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Linux-X64) | [FlClash](#linux-上的-flclash) 或 [通用模式](#通用模式) |
 
-按节点标注倍率预留，未知和低于 1× 按 1×，失败不退。日、月余额和本轮预算共同限制带宽测试，默认每天 500 MiB、每月 5000 MiB，按本机自然日历重置。延迟请求、握手、站点检查和重传另计。预览按测速前的候选顺序估算，实测按延迟重新排序，节点倍率和失败情况会改变名额。运营商扣费可能更高。
+### Linux 上的 FlClash
 
-精测优先，复测取中位数。可按纯上传、下载、延迟或场景排名。AI 编程偏重上传和延迟，视频看下载，游戏看延迟和抖动，网页关注连接耗时，文件取上下行调和平均，性价比考虑倍率。场景分还参考历史可用率和稳定性。排名只覆盖当次成功样本。
-
-## 巡检与历史
-
-定时巡检、桌面通知和自动切换各自默认关闭。开启后默认每 30 分钟测一次选定线路，单次 0.75 MiB，全天 48 次约 36 MiB（1×）。连续 3 次失败或上传低于 128 KiB/s 后触发，冷却 60 分钟。可调整阈值、间隔、次数及自动选优预算。自动切换使用省流模式，要求候选上传达到阈值。桌面通知依赖 notify-send。重启服务会重置连续计数和冷却。
-
-- 被动采样约每两秒读取连接增量，保留七天分钟峰值，质量页显示最近一小时。节点页另保留实际使用的历史峰值。短连接可能漏采，空闲并不代表降速。
-- 每节点质量页读取最近 100 次测速，同一方向和样本类型与前七天内最多五次结果的中位数比较。稳定分按同模式上下行变异系数折算，越高越稳定。晚高峰为本机 19 至 23 点。可用率为观测请求成功比例，抖动为延迟样本标准差。ICMP 丢包只测本机到 1.1.1.1。
-- 历史、预算与事件保存在 ~/.local/state/proxyscope 和 ~/.local/state/flclashctl。订阅名称、节点名和测速时间属于本机隐私。获取实时连接时界面会显示目标地址。
-- 主动测试可能访问 gstatic、Cloudflare 和所选站点，临时内核使用 223.5.5.5 DoH。出口核验会将出口 IP 交给 api.iplocation.net 查询归属。8 MiB 上传和 90 秒 WebSocket 回显分别走 speed.cloudflare.com 和 echo.websocket.org，遵循当前分流。
-
-## 构建和更新
+ProxyScope 可以直接读取本机 FlClash 的配置，免填端口和密钥。
 
 ```sh
-python3 -m unittest -v
-node test_quality.cjs
-python3 -m pip install -r requirements.txt pyinstaller
-python3 build.py
+chmod +x ProxyScope-Linux-X64
+./ProxyScope-Linux-X64 --flclash --tools --open
 ```
 
-在目标系统上构建，生成 dist/ProxyScope（Windows 为 .exe），参数与源码一致。GitHub Actions 为 Linux、Windows、macOS 构建，推送 v 开头的版本标签时创建 Release 和 SHA256SUMS。只有 Linux 提供 FlClash 写操作。
+进入 **节点测速 → 一键选优**，先选「目标线路」，再选订阅和节点。想知道另一个订阅快不快，可以先选「只测延迟」，再用「省流」比较上下行。保留「自动应用本轮第一名」未勾选，当前线路就会保持不变。
 
-Linux x64 和 macOS ARM64 可运行 `bash install.sh` 安装或更新到 ~/.local/bin。Linux 可选 `bash install.sh --auto-update` 安装每周检查的用户定时器，重启程序后使用新版本。运行 `systemctl --user disable --now proxyscope-update.timer` 关闭。预览版不参与自动更新。
+跨订阅比较还需要 Linux 的 `ip` 命令和 [Mihomo](https://github.com/MetaCubeX/mihomo/releases)。将解压后的 Mihomo 可执行文件放在 `~/.local/lib/proxyscope/mihomo`，并赋予执行权限。勾选自动应用后，如果第一名属于另一个订阅，FlClash 会重启，连接会短暂中断。
 
-Linux Docker 仅提供通用监控，使用宿主网络访问回环控制端。按需透传密钥环境变量。确保容器用户 10001 可读配置文件。
+### 通用模式
+
+适用于提供 Clash 兼容控制接口的客户端。支持查看使用峰值、记录当前线路测速和发现降速。跨订阅选优、定时巡检和自动切换目前仅在 Linux 的 FlClash 模式提供。
+
+**1. 在程序旁新建 `clients.local.json`**，把下面的端口改成客户端设置里显示的值。
+
+```json
+[
+  {
+    "name": "Mihomo",
+    "controller": "127.0.0.1:9090",
+    "proxy_port": 7890,
+    "secret_env": "MIHOMO_SECRET"
+  }
+]
+```
+
+- `9090` 是外部控制器端口，用于读取连接。只在本机开启即可。
+- `7890` 是 HTTP 或混合代理端口，用于主动测速。只看使用峰值时可以省略 `proxy_port`。
+- 如果控制器设置了密钥，在同一个终端里设置环境变量 `MIHOMO_SECRET`。PowerShell 用 `$env:MIHOMO_SECRET = '你的密钥'`，macOS 和 Linux 用 `export MIHOMO_SECRET='你的密钥'`。没有密钥就跳过这一步。
+
+**2. 运行对应系统的命令。**
+
+Windows PowerShell
+
+```powershell
+.\ProxyScope-Windows-X64.exe --config clients.local.json --open
+```
+
+macOS
 
 ```sh
-docker build -t proxyscope .
-docker run --rm --network host -e MIHOMO_SECRET -v "$PWD/clients.local.json:/config/clients.json:ro" -v proxyscope-data:/data proxyscope
+chmod +x ProxyScope-macOS-ARM64
+./ProxyScope-macOS-ARM64 --config clients.local.json --open
 ```
 
-## 许可证
+Linux
 
-本仓库使用 [MIT](LICENSE)。外部 Mihomo 程序遵循其自身许可证。
+```sh
+chmod +x ProxyScope-Linux-X64
+./ProxyScope-Linux-X64 --config clients.local.json --open
+```
+
+**3. 测一次当前线路。** 保持原终端运行，在同一目录另开终端，按需再次设置密钥。把启动命令末尾的 `--open` 换成 `--probe Mihomo`。这里的 `Mihomo` 对应配置里的 `name`。测速会按客户端规则访问 speed.cloudflare.com，结果会自动出现在面板中。
+
+## 看懂第一份结果
+
+- **页面是空的？** 确认右上角已连接，再通过代理浏览网页或下载文件。面板会显示实际使用峰值。浏览器没有自动打开时，访问 [本机面板](http://127.0.0.1:9109/)。
+- **峰值很低，说明节点慢吗？** 峰值只代表当时实际用了多少带宽。想知道节点能跑多快，请主动测速。
+- **什么时候能看到降速？** 同一个节点至少需要两次同模式测速。默认情况下，最近 24 小时内的最新结果比此前七天的基准下降至少 50% 时，首页会标出下降方向。点「查看」可以回看历史。
+- **为什么换了 AI 节点，浏览器出口没变？** 规则模式下，ChatGPT 和普通网页可能走不同的线路。在 Linux FlClash 的「节点测速」页点「核验出口」，分别查看默认代理和 ChatGPT 的出口。
+- **如何退出？** 关掉网页后采集仍会继续。在启动程序的终端按 Ctrl+C 即可停止，历史记录留在本机。
+
+## 测速要用多少流量
+
+平时看面板只读取本机连接。通用模式测一次上下行约用 **0.75 MiB**。Linux FlClash 的「一键选优」可以先填预算，查看预计能测多少个节点。
+
+| 你的目标 | 建议模式 | 预计测试流量 |
+| --- | --- | --- |
+| 先排除连不上的节点 | 只测延迟 | 少量请求，不传测速文件 |
+| 流量有限，快速比较 | 省流 | 每个节点 0.75 MiB，10 个约 7.5 MiB |
+| 从很多节点中挑几个表现好的 | 智能 | 每个轻测 192 KiB，入围后每次精测或复测 8 MiB |
+| 尽量测遍所有候选 | 全面 | 每个节点 8 MiB，10 个约 80 MiB |
+
+以上按 1× 估算。倍率、握手和重传会影响实际扣量。预算有限时，第一名只代表本轮测过且成功的节点。开启定时巡检后，按默认间隔全天约用 36 MiB，自动选优另计。
+
+## 更多说明
+
+[多个客户端、独立测速组、巡检与数据存储](docs/guide.md) · [从源码运行](docs/guide.md#从源码启动) · [Docker、构建与更新](docs/guide.md#构建和更新) · [MIT 许可证](LICENSE)
+
+请勿将本地面板暴露到公网。分享截图前注意隐藏订阅名、出口 IP 和访问记录。
