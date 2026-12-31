@@ -12,7 +12,7 @@ install -m 755 dist/ProxyScope ~/.local/bin/proxyscope
 proxyscope
 ```
 
-Windows 可将构建出的 ProxyScope.exe 放到 PATH 中的目录，再运行 `proxyscope`。当前发布的 v0.2.0 尚未包含自动识别。
+Windows 可将构建出的 ProxyScope.exe 放到 PATH 中的目录，再运行 `proxyscope`。从 v0.3.0 开始，下载版也支持自动识别。
 
 启动时会检查 Linux FlClash 偏好文件、Clash Verge、Clash Party、Mihomo 和 Clash 的常见 YAML 路径。客户端版本、目录和配置格式会影响识别。只连接本机 HTTP 控制端，使用版本和连接接口验证，同一端口只采集一次。配置之外的 9090 和 9097 探测不附带密钥。仅使用 Unix 套接字、命名管道的客户端需要先开启本地 HTTP 控制器。
 

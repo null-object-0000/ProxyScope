@@ -12,29 +12,25 @@ ProxyScope 配合你正在用的代理客户端工作。在终端运行一条命
 
 ## 首次启动
 
-### 一条命令打开面板
+先打开代理客户端并启用本地外部控制器（External Controller）。下载对应系统的文件，在下载目录打开终端。Windows 请使用 PowerShell。
 
-从当前源码构建并安装后，先启动你的代理客户端，再运行
+| 系统 | 下载程序 | 在下载目录运行 |
+| --- | --- | --- |
+| Windows x64 | [ProxyScope-Windows-X64.exe](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Windows-X64.exe) | `.\\ProxyScope-Windows-X64.exe` |
+| macOS 苹果芯片 | [ProxyScope-macOS-ARM64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-macOS-ARM64) | `chmod +x ProxyScope-macOS-ARM64 && ./ProxyScope-macOS-ARM64` |
+| Linux x64 | [ProxyScope-Linux-X64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Linux-X64) | `chmod +x ProxyScope-Linux-X64 && ./ProxyScope-Linux-X64` |
+
+程序会自动查找本机正在运行的 Clash 兼容控制器并打开浏览器。再次运行会打开已有面板。加上 `--no-open` 可仅启动服务。自动启动默认只读，Linux FlClash 用户需要节点测速和选优时，请在首次启动时加上 `--tools`。
+
+### 以后只用一条命令
+
+Linux 和 macOS 用户可下载并检查 [install.sh](https://github.com/null-object-0000/ProxyScope/releases/latest/download/install.sh)，运行 `bash install.sh` 安装最新版。确保 `~/.local/bin` 在 PATH 中。Windows 用户可将下载的程序改名为 `proxyscope.exe`，放入 PATH 中的目录。以后在任意目录运行
 
 ```sh
 proxyscope
 ```
 
-程序会自动查找本机正在运行的 Clash 兼容控制器并打开浏览器。再次运行会打开已有面板。想留在终端运行可用 `proxyscope --no-open`。自动启动默认只读，Linux FlClash 用户需要节点测速与选优时，可在首次启动时运行 `proxyscope --tools`。
-
-自动识别会读取常见配置目录，并尝试本机 9090 和 9097 两个控制端口。找不到客户端时，请确认外部控制器已开启，或使用下方的手动配置。详见[自动识别与安装](docs/guide.md#自动识别与安装)。
-
-### 下载版与手动配置
-
-v0.2.0 下载版仍需使用以下参数启动。
-
-先打开代理客户端，确认它已启用本地外部控制器（External Controller）。下载与你系统匹配的程序，在下载目录打开终端。
-
-| 系统 | 下载程序 | 从哪里开始 |
-| --- | --- | --- |
-| Windows x64 | [ProxyScope-Windows-X64.exe](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Windows-X64.exe) | [通用模式](#通用模式) |
-| macOS 苹果芯片 | [ProxyScope-macOS-ARM64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-macOS-ARM64) | [通用模式](#通用模式) |
-| Linux x64 | [ProxyScope-Linux-X64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Linux-X64) | [FlClash](#linux-上的-flclash) 或 [通用模式](#通用模式) |
+自动识别会读取常见配置目录，并尝试本机 9090 和 9097 两个控制端口。找不到客户端时，请检查外部控制器是否开启，或使用下方的[手动配置](#通用模式)。详见[自动识别与安装](docs/guide.md#自动识别与安装)。
 
 ### Linux 上的 FlClash
 

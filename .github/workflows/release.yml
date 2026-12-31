@@ -54,6 +54,6 @@ jobs:
           sha256sum ProxyScope-* clients.example.json install.sh > SHA256SUMS
           extra=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then extra+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file ../RELEASE.md "${extra[@]}" ProxyScope-* clients.example.json install.sh SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "ProxyScope $GITHUB_REF_NAME" --notes-file ../RELEASE.md "${extra[@]}" ProxyScope-* clients.example.json install.sh SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
