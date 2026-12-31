@@ -1,4 +1,4 @@
-function qualityText(q) {
+function qualityText(q: NodeQuality) {
   const n = q?.network;
   return (
     (q?.stability == null ? "—" : q.stability + " 分") +
@@ -16,8 +16,8 @@ function qualityText(q) {
     "</small>"
   );
 }
-function setupConsole(root) {
-  const el = (id) => root.getElementById(id);
+function setupConsole(root: ShadowRoot) {
+  const el = (id: string) => root.getElementById(id);
   const panel = el("controls");
   if (!panel) return () => {};
   const numbers = {
@@ -47,8 +47,8 @@ function setupConsole(root) {
  <p>站点选择只用于验证站点。上传走 Cloudflare 测速域名，长连接走 echo.websocket.org，均按当前规则分流。</p>
  <p id="report" role="status"></p><strong>最近事件</strong><p id="events" style="white-space:pre-line"></p>`;
   let ready = false;
-  const form = el("policy");
-  async function post(path, body) {
+  const form = el("policy") as HTMLFormElement;
+  async function post(path: string, body: object) {
     const res = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -58,7 +58,7 @@ function setupConsole(root) {
     if (!res.ok) throw Error(data.error);
     return data;
   }
-  function refresh({ settings: s, usage: u, events }) {
+  function refresh({ settings: s, usage: u, events }: Health) {
     el("balance").textContent =
       (s.enabled ? "巡检中" : "未开启") +
       "　今日 " +
@@ -76,9 +76,10 @@ function setupConsole(root) {
         .join("\n") || "暂无事件";
     if (!ready) {
       for (const [k, v] of Object.entries(s)) {
-        const input = form.elements[k];
+        const input = form.elements.namedItem(k) as HTMLInputElement;
+        if (!input) continue;
         if (input.type === "checkbox") input.checked = !!v;
-        else input.value = v;
+        else input.value = String(v);
       }
       ready = true;
     }
@@ -86,11 +87,14 @@ function setupConsole(root) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (!ready) return;
-    const body = {};
+    const body: Health["settings"] = {};
     for (const f of form.elements)
-      if (f.name)
+      if (
+        (f instanceof HTMLInputElement || f instanceof HTMLSelectElement) &&
+        f.name
+      )
         body[f.name] =
-          f.type === "checkbox"
+          f instanceof HTMLInputElement && f.type === "checkbox"
             ? f.checked
             : f.type === "number"
               ? +f.value
@@ -103,18 +107,23 @@ function setupConsole(root) {
     }
   };
   panel.onclick = async (e) => {
-    const kind = e.target.dataset.kind;
+    const button = e.target;
+    if (!(button instanceof HTMLButtonElement)) return;
+    const kind = button.dataset.kind;
     if (!kind) return;
-    e.target.disabled = true;
+    button.disabled = true;
     el("report").textContent = "正在检测…";
     try {
       el("report").textContent = (
-        await post("/diagnostic", { role: el("target").value, kind })
+        await post("/diagnostic", {
+          role: (el("target") as HTMLSelectElement).value,
+          kind,
+        })
       ).message;
     } catch (err) {
       el("report").textContent = err.message;
     } finally {
-      e.target.disabled = false;
+      button.disabled = false;
     }
   };
   return refresh;

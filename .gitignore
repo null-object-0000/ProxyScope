@@ -13,3 +13,7 @@ build/
 dist/
 *.spec
 .ruff_cache/
+node_modules/
+web/*.js
+*.tgz
+/ProxyScope

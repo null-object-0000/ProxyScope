@@ -2,25 +2,59 @@
 
 **节点延迟只有 50 ms，为什么上传文件还是很慢？** ProxyScope 把上传、下载和延迟分开测，再和这个节点过去一周的表现对比。你可以看到慢的是哪个方向、从什么时候开始，以及换个节点值不值得。
 
-[下载最新版](https://github.com/null-object-0000/ProxyScope/releases/latest) · [首次启动](#首次启动) · [测速要用多少流量](#测速要用多少流量) · [进阶指南](docs/guide.md)
+[npm 主页](https://www.npmjs.com/package/proxyscope) · [下载独立程序](#下载独立程序) · [测速流量](#测速要用多少流量) · [进阶指南](docs/guide.md)
 
-ProxyScope 配合你正在用的代理客户端工作。在终端运行一条命令，浏览器就会打开本地面板。下载版无需安装 Python。默认只读，不会自动切换节点或定时跑测速。
+## 首次启动
+
+先启动 Clash 兼容的代理客户端，开启本地外部控制器（External Controller）。如果已安装 Node.js 18 或更新版本，在终端运行
+
+```sh
+npx proxyscope
+```
+
+ProxyScope 会自动查找本机控制器并打开[本地面板](http://127.0.0.1:9109/)。默认只读，不会自动切换节点或定时测速。浏览网页或下载文件后，面板会显示实际使用峰值。按 Ctrl+C 停止采集，历史记录保留在本机。
+
+- **Linux FlClash 增强模式**　首次启动时运行 `npx proxyscope --tools`，可使用节点测速、选优和巡检。已启动只读面板时，请先停止旧进程。
+- **仅启动服务**　运行 `npx proxyscope --no-open`，浏览器不会自动打开。
+- **手动指定客户端**　按[通用模式](#通用模式)创建配置后，运行 `npx proxyscope --config clients.local.json --open`。
 
 ![线路质量页示例，东京节点上传下降 80%，新加坡节点下载下降 65%](docs/quality.png)
 
 *图中使用示例数据。东京 01 的下载速度没变，上传却从 4 MB/s 降到约 820 KB/s。点「查看」就能对照每次测速记录。*
 
-## 首次启动
+## 通过 npm 安装
 
-先打开代理客户端并启用本地外部控制器（External Controller）。下载对应系统的文件，在下载目录打开终端。Windows 请使用 PowerShell。
+希望在任意目录直接运行 `proxyscope`，可全局安装或更新到最新版。
 
-| 系统 | 下载程序 | 在下载目录运行 |
+```sh
+npm install -g proxyscope@latest
+proxyscope
+```
+
+离线安装可从 [GitHub Releases](https://github.com/null-object-0000/ProxyScope/releases/latest) 下载 npm 压缩包，在下载目录运行 `npm install -g ./proxyscope-0.5.0.tgz`。文件名以实际版本为准。
+
+## 下载独立程序
+
+Go 程序内嵌 TypeScript 编译后的面板，无需安装 Node.js 或 Go。按系统和处理器选择一个文件。Intel Mac 选 x64，苹果芯片选 ARM64。
+
+| 系统 | x64 | ARM64 |
 | --- | --- | --- |
-| Windows x64 | [ProxyScope-Windows-X64.exe](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Windows-X64.exe) | `.\ProxyScope-Windows-X64.exe` |
-| macOS 苹果芯片 | [ProxyScope-macOS-ARM64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-macOS-ARM64) | `chmod +x ProxyScope-macOS-ARM64 && ./ProxyScope-macOS-ARM64` |
-| Linux x64 | [ProxyScope-Linux-X64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Linux-X64) | `chmod +x ProxyScope-Linux-X64 && ./ProxyScope-Linux-X64` |
+| Windows | [ProxyScope-Windows-X64.exe](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Windows-X64.exe) | [ProxyScope-Windows-ARM64.exe](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Windows-ARM64.exe) |
+| macOS | [ProxyScope-macOS-X64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-macOS-X64) | [ProxyScope-macOS-ARM64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-macOS-ARM64) |
+| Linux | [ProxyScope-Linux-X64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Linux-X64) | [ProxyScope-Linux-ARM64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Linux-ARM64) |
 
-程序会自动查找本机正在运行的 Clash 兼容控制器并打开浏览器。再次运行会打开已有面板。加上 `--no-open` 可仅启动服务。自动启动默认只读，Linux FlClash 用户需要节点测速和选优时，请在首次启动时加上 `--tools`。
+在下载目录打开终端，按所选文件名调整命令。Windows 使用 PowerShell。
+
+```powershell
+.\ProxyScope-Windows-X64.exe
+```
+
+Linux 和 macOS 需先赋予执行权限。以 Linux x64 为例：
+
+```sh
+chmod +x ProxyScope-Linux-X64
+./ProxyScope-Linux-X64
+```
 
 ### 以后只用一条命令
 
@@ -32,7 +66,7 @@ proxyscope
 
 自动识别会读取常见配置目录，并尝试本机 9090 和 9097 两个控制端口。找不到客户端时，请检查外部控制器是否开启，或使用下方的[手动配置](#通用模式)。详见[自动识别与安装](docs/guide.md#自动识别与安装)。
 
-### Linux 上的 FlClash
+## Linux 上的 FlClash
 
 ProxyScope 可以直接读取本机 FlClash 的配置，免填端口和密钥。
 
@@ -45,11 +79,11 @@ chmod +x ProxyScope-Linux-X64
 
 跨订阅比较还需要 Linux 的 `ip` 命令和 [Mihomo](https://github.com/MetaCubeX/mihomo/releases)。将解压后的 Mihomo 可执行文件放在 `~/.local/lib/proxyscope/mihomo`，并赋予执行权限。勾选自动应用后，如果第一名属于另一个订阅，FlClash 会重启，连接会短暂中断。
 
-### 通用模式
+## 通用模式
 
 适用于提供 Clash 兼容控制接口的客户端。支持查看使用峰值、记录当前线路测速和发现降速。跨订阅选优、定时巡检和自动切换目前仅在 Linux 的 FlClash 模式提供。
 
-**1. 在程序旁新建 `clients.local.json`**，把下面的端口改成客户端设置里显示的值。
+**1. 在当前目录新建 `clients.local.json`**，把下面的端口改成客户端设置里显示的值。
 
 ```json
 [

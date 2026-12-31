@@ -8,34 +8,53 @@ on:
 permissions:
   contents: read
 jobs:
-  package:
+  test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-go@v5
         with:
-          python-version: '3.12'
+          go-version-file: go.mod
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python -m pip install -r requirements.txt pyinstaller
-      - run: python -m unittest -v
-      - run: node test_quality.cjs
-      - run: python build.py
-      - shell: bash
-        run: |
-          dist/ProxyScope --help
-          for file in dist/ProxyScope*; do
-            mv "$file" "dist/ProxyScope-${{ runner.os }}-${{ runner.arch }}${file#dist/ProxyScope}"
-          done
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: go vet ./...
+      - run: npm run build
+      - run: ./dist/ProxyScope --help
+      - if: runner.os == 'Linux'
+        run: go test -race ./...
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm pack
+      - run: npm run smoke
+      - run: |
+          cp clients.example.json install.sh proxyscope-*.tgz dist/
+          cd dist
+          sha256sum ProxyScope-* clients.example.json install.sh *.tgz > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: ProxyScope-${{ runner.os }}-${{ runner.arch }}
-          path: dist/*
+          name: ProxyScope
+          path: |
+            dist/*
+            !dist/npm/**
   release:
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
     needs: package
@@ -46,14 +65,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          merge-multiple: true
+          name: ProxyScope
           path: dist
       - run: |
-          cp clients.example.json install.sh dist/
-          cd dist
-          sha256sum ProxyScope-* clients.example.json install.sh > SHA256SUMS
+          test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
           extra=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then extra+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "ProxyScope $GITHUB_REF_NAME" --notes-file ../RELEASE.md "${extra[@]}" ProxyScope-* clients.example.json install.sh SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ProxyScope $GITHUB_REF_NAME" --notes-file RELEASE.md "${extra[@]}" dist/ProxyScope-* dist/*.tgz dist/clients.example.json dist/install.sh dist/SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}

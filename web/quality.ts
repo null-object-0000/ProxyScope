@@ -1,4 +1,4 @@
-function quality(tests, direction, threshold = 50) {
+function quality(tests: Sample[], direction: 1 | 2, threshold = 50) {
   const valid = tests.filter((t) => t[direction] != null);
   if (!valid.length) return null;
   const last = valid.at(-1);

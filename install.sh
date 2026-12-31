@@ -3,6 +3,8 @@
 set -euo pipefail
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) asset=ProxyScope-Linux-X64 ;;
+  Linux-aarch64|Linux-arm64) asset=ProxyScope-Linux-ARM64 ;;
+  Darwin-x86_64) asset=ProxyScope-macOS-X64 ;;
   Darwin-arm64) asset=ProxyScope-macOS-ARM64 ;;
   *) echo "No matching build. Use the source distribution." >&2; exit 1 ;;
 esac

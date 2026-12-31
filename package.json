@@ -1,0 +1,29 @@
+{
+  "name": "proxyscope",
+  "version": "0.5.0",
+  "description": "Local traffic and quality dashboard for Clash compatible clients",
+  "license": "MIT",
+  "repository": "github:null-object-0000/ProxyScope",
+  "bin": {
+    "proxyscope": "bin/proxyscope.cjs"
+  },
+  "files": [
+    "bin/proxyscope.cjs",
+    "clients.example.json",
+    "dist/npm"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "web": "tsc",
+    "build": "npm run web && node scripts/build.cjs",
+    "test": "npm run web && node test_quality.cjs && go test ./...",
+    "pack:cli": "npm pack",
+    "prepack": "npm run web && node scripts/pack.cjs",
+    "smoke": "node scripts/smoke.cjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

@@ -4,7 +4,7 @@
 
 ## 自动识别与安装
 
-在仓库根目录执行 `python3 scope.py` 可直接试用。安装 requirements.txt 中的 PyYAML 后可从 YAML 读取端口和认证信息。按下文构建后，Linux 和 macOS 可运行以下命令（确保 ~/.local/bin 在 PATH 中）。
+按下文构建后，Linux 和 macOS 可运行以下命令（确保 ~/.local/bin 在 PATH 中）。
 
 ```sh
 mkdir -p ~/.local/bin
@@ -20,24 +20,22 @@ Windows 可将构建出的 ProxyScope.exe 放到 PATH 中的目录，再运行 `
 
 ## 从源码启动
 
-Python 3.10+。通用监控只用标准库。复制 `clients.example.json` 为 `clients.local.json`，填写本机 Clash 兼容控制端地址。每个来源使用唯一、稳定的 name。secret_env 是存放密钥的环境变量名，proxy_port 是按需测速用的 HTTP 或混合端口。
+需要 Go 1.25+ 和 Node.js 18+。先运行 `npm ci` 和 `npm run web`，生成 Go 内嵌的前端脚本。修改 TypeScript 后需重新编译前端。复制 `clients.example.json` 为 `clients.local.json`，填写本机 Clash 兼容控制端地址。每个来源使用唯一、稳定的 name。secret_env 是存放密钥的环境变量名，proxy_port 是按需测速用的 HTTP 或混合端口。
 
 ```sh
-python3 scope.py --config clients.local.json --open
+go run . --config clients.local.json --open
 # 只测该客户端当前到 speed.cloudflare.com 的实际路线
-python3 scope.py --config clients.local.json --probe Mihomo
+go run . --config clients.local.json --probe Mihomo
 ```
 
 通用模式可同时采集多个客户端的 /connections，按来源与节点区分。客户端切换订阅后，同名节点可能共用历史。单次主动测速核对 CONNECT 源端口和节点，下载 512 KiB、上传 256 KiB。代理侧没有可核对的连接就跳过。
 
 ## Linux FlClash
 
-以下命令在仓库根目录执行。只监控可运行 `python3 scope.py --flclash`。与其他客户端同时监控时追加 `--config clients.local.json`，同一控制端只添加一次。要使用本地工具，在已有 FlClash 且启用本地 external-controller 的机器上运行以下命令。
+以下命令在仓库根目录执行。只监控可运行 `go run . --flclash`。与其他客户端同时监控时追加 `--config clients.local.json`，同一控制端只添加一次。要使用本地工具，在已有 FlClash 且启用本地 external-controller 的机器上运行以下命令。
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scope.py --flclash --tools --open
+go run . --flclash --tools --open
 ```
 
 - 打开 [ProxyScope](http://127.0.0.1:9109/)，通过顶部导航切换「节点测速」「活跃连接」「质量与巡检」。同一页面只使用一个端口，切换时会保留筛选条件和未保存的表单。
@@ -71,15 +69,18 @@ python3 -m venv .venv
 ## 构建和更新
 
 ```sh
-python3 -m unittest -v
-node test_quality.cjs
-python3 -m pip install -r requirements.txt pyinstaller
-python3 build.py
+npm ci
+npm test
+npm run build
+npm pack
+npm run smoke
 ```
 
-在目标系统上构建，生成 dist/ProxyScope（Windows 为 .exe），参数与源码一致。GitHub Actions 为 Linux、Windows、macOS 构建，推送 v 开头的版本标签时创建 Release 和 SHA256SUMS。只有 Linux 提供 FlClash 写操作。
+`npm run build` 在 dist 下生成当前平台的 ProxyScope 程序（Windows 为 .exe）。`npm pack` 会先编译前端，再交叉编译六个平台的独立程序，并在仓库根目录生成一个包含全部平台的 npm 压缩包。`npm run smoke` 在临时目录离线安装压缩包，通过模拟控制器验证 CLI 和实时采集。可用 `npm install -g ./proxyscope-0.5.0.tgz` 安装本地构建。
 
-Linux x64 和 macOS ARM64 可运行 `bash install.sh` 安装或更新到 ~/.local/bin。Linux 可选 `bash install.sh --auto-update` 安装每周检查的用户定时器，重启程序后使用新版本。运行 `systemctl --user disable --now proxyscope-update.timer` 关闭。预览版不参与自动更新。
+GitHub Actions 在 Linux、Windows 和 macOS 运行测试。推送与 package.json 版本一致的 v 标签会发布独立程序、npm 压缩包和 SHA256SUMS 到 GitHub Releases。公共 npm 发布独立进行，维护者确认包名权限和登录状态后，使用 `npm publish ./proxyscope-0.5.0.tgz --access public` 发布已验证的压缩包。已发布版本可在 [npm](https://www.npmjs.com/package/proxyscope) 查看。只有 Linux 提供 FlClash 写操作。
+
+Linux 和 macOS 的 x64、ARM64 用户均可运行 `bash install.sh` 安装或更新到 ~/.local/bin。Linux 可选 `bash install.sh --auto-update` 安装每周检查的用户定时器，重启程序后使用新版本。运行 `systemctl --user disable --now proxyscope-update.timer` 关闭。预览版不参与自动更新。
 
 Linux Docker 仅提供通用监控，使用宿主网络访问回环控制端。按需透传密钥环境变量。确保容器用户 10001 可读配置文件。
 
