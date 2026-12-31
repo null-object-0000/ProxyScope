@@ -16,7 +16,7 @@ ProxyScope 配合你正在用的代理客户端工作。在终端运行一条命
 
 | 系统 | 下载程序 | 在下载目录运行 |
 | --- | --- | --- |
-| Windows x64 | [ProxyScope-Windows-X64.exe](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Windows-X64.exe) | `.\\ProxyScope-Windows-X64.exe` |
+| Windows x64 | [ProxyScope-Windows-X64.exe](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Windows-X64.exe) | `.\ProxyScope-Windows-X64.exe` |
 | macOS 苹果芯片 | [ProxyScope-macOS-ARM64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-macOS-ARM64) | `chmod +x ProxyScope-macOS-ARM64 && ./ProxyScope-macOS-ARM64` |
 | Linux x64 | [ProxyScope-Linux-X64](https://github.com/null-object-0000/ProxyScope/releases/latest/download/ProxyScope-Linux-X64) | `chmod +x ProxyScope-Linux-X64 && ./ProxyScope-Linux-X64` |
 
