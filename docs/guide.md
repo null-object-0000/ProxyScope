@@ -78,7 +78,18 @@ npm run smoke
 
 `npm run build` 在 dist 下生成当前平台的 ProxyScope 程序（Windows 为 .exe）。`npm pack` 会先编译前端，再交叉编译六个平台的独立程序，并在仓库根目录生成一个包含全部平台的 npm 压缩包。`npm run smoke` 在临时目录离线安装压缩包，通过模拟控制器验证 CLI 和实时采集。可用 `npm install -g ./proxyscope-0.5.0.tgz` 安装本地构建。
 
-GitHub Actions 在 Linux、Windows 和 macOS 运行测试。推送与 package.json 版本一致的 v 标签会发布独立程序、npm 压缩包和 SHA256SUMS 到 GitHub Releases。公共 npm 发布独立进行，维护者确认包名权限和登录状态后，使用 `npm publish ./proxyscope-0.5.0.tgz --access public` 发布已验证的压缩包。已发布版本可在 [npm](https://www.npmjs.com/package/proxyscope) 查看。只有 Linux 提供 FlClash 写操作。
+## 发布版本
+
+在 [Test and release](https://github.com/null-object-0000/ProxyScope/actions/workflows/release.yml) 选择 **Run workflow**，分支选 `main`，填写新版本号（如 `0.5.1`）并运行。留空只测试和打包。也可以在本地更新 package.json 和锁文件，再推送对应的 `v0.5.1` 标签。两种方式任选其一。
+
+1. Linux、Windows、macOS 测试通过后，构建六个平台的程序，离线安装 npm 包并检查实时采集。
+2. 手动发布会自动提交版本号并同时推送 main 和标签。推送标签触发时会校验版本号。
+3. 通过 npm Trusted Publishing 发布已测试的压缩包并核对 SHA-512。正式版使用 `latest`，预发布版（如 `0.6.0-beta.1`）使用 `next`。
+4. 自动生成 GitHub Release 说明，上传独立程序、npm 包、配置示例、安装脚本和 SHA256SUMS，再公开 Release。预发布版会标记为 Pre-release。
+
+发布中断时在原运行记录中选择 **Re-run failed jobs**，复用已测试的产物。同版本已存在时仅接受校验一致的包。仓库迁移或重命名工作流时，需要同步更新 [npm 受信任发布者](https://docs.npmjs.com/trusted-publishers/)中的仓库和文件名 `release.yml`。工作流无需保存 npm 令牌。
+
+## 安装与自动更新
 
 Linux 和 macOS 的 x64、ARM64 用户均可运行 `bash install.sh` 安装或更新到 ~/.local/bin。Linux 可选 `bash install.sh --auto-update` 安装每周检查的用户定时器，重启程序后使用新版本。运行 `systemctl --user disable --now proxyscope-update.timer` 关闭。预览版不参与自动更新。
 

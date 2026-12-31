@@ -1,10 +1,18 @@
-name: Test and package
+name: Test and release
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release from main (e.g. 0.5.1 or 0.6.0-beta.1). Leave blank to test only.'
+        type: string
+        required: false
+concurrency:
+  group: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.version != '') && 'proxyscope-release' || github.run_id }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -32,6 +40,8 @@ jobs:
         run: go test -race ./...
   package:
     needs: test
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +53,28 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - id: prepare
+        if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]] || { echo 'Select main to release'; exit 1; }
+            [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || exit 1
+            node -e '
+              const current = require("./package.json").version;
+              const [base, pre] = process.env.VERSION.split("-");
+              const [old, prior] = current.split("-");
+              const diff = base.localeCompare(old, "en", { numeric: true });
+              if (diff < 0 || (diff === 0 && !prior && pre))
+                throw Error("Version must advance from " + current);
+            '
+            npm version "$VERSION" --no-git-tag-version --ignore-scripts
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          test "$(node -p 'require("./package.json").version')" = "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - run: npm pack
       - run: npm run smoke
       - run: |
@@ -55,22 +87,81 @@ jobs:
           path: |
             dist/*
             !dist/npm/**
-  release:
-    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+  tag:
     needs: package
+    if: needs.package.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          node-version: '22'
+      - name: Commit and tag the tested version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          npm version "$VERSION" --no-git-tag-version --ignore-scripts
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package.json package-lock.json
+          git commit -m "Release v$VERSION"
+          git tag "v$VERSION"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/v$VERSION"
+
+  npm:
+    needs: [package, tag]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - uses: actions/download-artifact@v4
         with:
           name: ProxyScope
           path: dist
-      - run: |
-          test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
-          extra=()
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then extra+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ProxyScope $GITHUB_REF_NAME" --notes-file RELEASE.md "${extra[@]}" dist/ProxyScope-* dist/*.tgz dist/clients.example.json dist/install.sh dist/SHA256SUMS
+      - name: Publish using npm trusted publishing
+        working-directory: dist
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          sha256sum -c SHA256SUMS
+          node ../scripts/publish.cjs "$VERSION"
+
+  release:
+    needs: [package, npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ProxyScope
+          path: dist
+      - name: Publish GitHub Release
+        working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          sha256sum -c SHA256SUMS
+          extra=()
+          if [[ "$VERSION" == *-* ]]; then extra+=(--prerelease); fi
+          if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release create "v$VERSION" --verify-tag --draft --title "ProxyScope v$VERSION" \
+              --generate-notes --notes "[npm package](https://www.npmjs.com/package/proxyscope/v/$VERSION) · \`npx proxyscope@$VERSION\`" "${extra[@]}"
+          fi
+          draft=$(gh release view "v$VERSION" --json isDraft -q .isDraft)
+          if [[ "$draft" == false ]]; then exit 0; fi
+          gh release upload "v$VERSION" --clobber ProxyScope-* *.tgz clients.example.json install.sh SHA256SUMS
+          gh release edit "v$VERSION" --draft=false "${extra[@]}"
