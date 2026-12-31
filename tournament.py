@@ -116,13 +116,24 @@ def shortlist(nodes,history,limit=12):
     return ranked[:limit]
 
 
-def compare(nodes,top,progress,ai=False):
+def compare(nodes,top,progress,ai=False,ceilings=None):
     with sandbox(nodes) as (call,proxy):
         names=[n['name'] for n in nodes]
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
             delays=list(pool.map(lambda n:delay(call,n),names))
         results=[]
-        for ms,name in sorted((d,n) for d,n in zip(delays,names) if d)[:top]:
+        ready=sorted((d,n) for d,n in zip(delays,names) if d)
+        if ceilings is None:
+            chosen=ready[:top]
+        else:
+            from budget import cost
+            chosen=[]
+            for ceiling in ceilings:
+                pair=next((p for p in ready if cost(p[1])<=ceiling),None)
+                if pair:
+                    chosen.append(pair)
+                    ready.remove(pair)
+        for ms,name in chosen:
             progress(name)
             try:
                 if ai:
