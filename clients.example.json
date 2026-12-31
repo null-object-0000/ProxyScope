@@ -1,0 +1,4 @@
+[
+  {"name":"Mihomo","controller":"127.0.0.1:9090","secret_env":"MIHOMO_SECRET","proxy_port":7890},
+  {"name":"Second","controller":"127.0.0.1:9091","secret_env":"SECOND_SECRET","proxy_port":7891}
+]
