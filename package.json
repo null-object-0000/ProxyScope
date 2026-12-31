@@ -1,6 +1,6 @@
 {
   "name": "proxyscope",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Local traffic and quality dashboard for Clash compatible clients",
   "license": "MIT",
   "repository": "github:null-object-0000/ProxyScope",
