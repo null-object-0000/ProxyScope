@@ -47,13 +47,18 @@ async function publish(version) {
       ],
       { stdio: "inherit" },
     );
-    for (let i = 0; i < 12 && !remote; i++) {
-      await sleep(5000);
+    // npm can accept a publish several minutes before its metadata is public.
+    for (let i = 0; i < 60 && !remote; i++) {
+      if (i % 4 === 0) console.log("Waiting for npm registry visibility…");
+      await sleep(15000);
       remote = await metadata(version);
     }
   }
+  if (!remote) {
+    throw Error("npm accepted the upload but metadata is still unavailable. Check the registry before retrying failed jobs.");
+  }
   assert.equal(
-    remote?.dist?.integrity,
+    remote.dist?.integrity,
     integrity,
     "Registry tarball missing or different from the tested package",
   );
