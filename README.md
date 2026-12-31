@@ -32,3 +32,7 @@ Linux FlClash 用户运行 `python3 scope.py --flclash`。程序从 ~/.local/sha
     node test_quality.cjs
 
 通用接口使用模拟控制端测试，实际兼容性取决于客户端提供的字段。
+
+## 跨配置比较引擎
+
+tournament.py 供本地客户端适配器调用，依赖 Linux 的 ip 命令和 ~/.local/lib/proxyscope/mihomo。调用方提供节点列表。临时内核只监听回环地址，不开启 TUN，不导入订阅规则，绑定系统默认出口网卡，使用 223.5.5.5 的 DoH 服务解析。测速会请求 gstatic、Cloudflare 和可选的 ChatGPT 连通性端点，不代表账号功能可用。每个入围节点测试载荷为 0.75 MiB，另有预筛、握手和重传成本，订阅可能有流量倍率。内核与临时配置在比较后释放。客户端配置切换由独立的 FlClash 面板负责，ProxyScope 监控服务仍只读。
