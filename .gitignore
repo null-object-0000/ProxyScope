@@ -9,3 +9,7 @@ __pycache__/
 *.log
 .venv/
 clients.json
+build/
+dist/
+*.spec
+.ruff_cache/

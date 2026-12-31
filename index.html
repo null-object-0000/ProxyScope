@@ -284,6 +284,52 @@
         padding: 15px;
       }
     }
+    #controls {
+      background: white;
+      border: 1px solid #e3e7ef;
+      border-radius: 16px;
+      margin: 16px 0;
+      padding: 18px 22px;
+      font-size: 14px;
+    }
+    #controls summary {
+      cursor: pointer;
+    }
+    #balance,
+    #controls p {
+      color: #52647e;
+      line-height: 1.8;
+    }
+    #controls .row {
+      flex-wrap: wrap;
+    }
+    #controls hr {
+      border: 0;
+      border-top: 1px solid #edf0f6;
+      margin: 22px 0;
+    }
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .settings input,
+    .settings select {
+      display: block;
+      margin-top: 6px;
+      width: 100%;
+    }
+    #controls input[type="checkbox"] {
+      width: auto;
+      height: auto;
+    }
+    header a {
+      font-size: 14px;
+      color: #5446ac;
+      text-decoration: none;
+      margin-left: 12px;
+    }
   </style>
   <header>
     <div>
@@ -296,10 +342,12 @@
           stroke-linejoin="round"
           stroke-width="2.7"
         /></svg
-      >ProxyScope<span id="state">读取中</span>
+      >ProxyScope
+      <!--TOOLS--><span id="state">读取中</span>
     </div>
   </header>
   <main>
+    <!--POLICY-->
     <div class="row heading">
       <h1>线路质量</h1>
       <select id="source" class="push" aria-label="订阅">
@@ -337,6 +385,7 @@
               <th>最近下载</th>
               <th>最近测速</th>
               <th>近 1 小时使用峰值 ↑ / ↓</th>
+              <th>7 天稳定性<small>可用率 · 延迟 / 抖动 · 样本</small></th>
               <th>趋势</th>
             </tr>
           </thead>
@@ -365,6 +414,7 @@
     <p id="note"></p>
     <div id="history" class="scroll"></div>
   </dialog>
+  <script src="/console.js"></script>
   <script src="/quality.js"></script>
   <script>
     const $ = (id) => document.getElementById(id),
@@ -486,12 +536,14 @@
               date(n.tests.at(-1)?.[0]) +
               "</td><td>" +
               n.peak.map(rate).join(" / ") +
+              "</td><td>" +
+              qualityText(n.quality) +
               '</td><td><button class="link" data-item="' +
               data.nodes.indexOf(n) +
               '">查看 ›</button></td></tr>',
           )
           .join("") ||
-        '<tr><td colspan="6" class="empty">没有匹配的记录</td></tr>';
+        '<tr><td colspan="7" class="empty">没有匹配的记录</td></tr>';
     }
     function chart() {
       const n = selected,
@@ -564,7 +616,13 @@
               "</td><td>" +
               rate(t[2]) +
               "</td><td>" +
-              (passive ? "使用峰值" : t[3] ? "省流" : "常规") +
+              (passive
+                ? "使用峰值"
+                : t[3] === 2
+                  ? "轻测"
+                  : t[3]
+                    ? "省流"
+                    : "常规") +
               "</td></tr>",
           )
           .join("") +
@@ -576,7 +634,13 @@
       selected = data.nodes[el.dataset.item];
       passive = !selected.tests.length;
       $("name").textContent = selected.name;
-      $("subscription").textContent = selected.label;
+      const pair = (a) => (a?.[0] ? a.map(rate).join(" / ") : "暂无样本");
+      $("subscription").textContent =
+        selected.label +
+        " · 近 7 天同模式中位速度 ↑ / ↓　晚高峰（19–23 点）" +
+        pair(selected.quality?.evening) +
+        "　其他时段 " +
+        pair(selected.quality?.daytime);
       chart();
       $("detail").showModal();
     };
@@ -593,9 +657,11 @@
       localStorage.threshold = $("threshold").value;
       render();
     };
+    const refreshHealth = setupConsole();
     async function update() {
       try {
         data = await (await fetch("/data")).json();
+        refreshHealth(data.health);
         $("state").textContent = Object.entries(data.status)
           .map(([name, s]) => name + (s.online ? " · 只读监控中" : " · 未连接"))
           .join("  ");

@@ -1,0 +1,2991 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>ProxyScope · 节点与测速</title>
+  <style>
+    :root {
+      --ink: #171d28;
+      --soft: #667080;
+      --line: #e4e7ec;
+      --up: #6446ce;
+      --down: #007f77;
+      --wash: #f4f6f9;
+      --violet: #6547dc;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    body {
+      margin: 0;
+      background: var(--wash);
+      color: var(--ink);
+      font:
+        14px/1.5 "Inter",
+        "Segoe UI",
+        system-ui,
+        "Noto Sans CJK SC",
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      color: inherit;
+      min-width: 0;
+      outline-offset: 3px;
+      accent-color: var(--violet);
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: white;
+      font-weight: 550;
+      white-space: nowrap;
+      transition:
+        background 0.16s,
+        box-shadow 0.16s;
+    }
+    button,
+    input:not([type="checkbox"]),
+    select {
+      border: 1px solid #dce0e7;
+      border-radius: 9px;
+      padding: 0 14px;
+      height: 38px;
+    }
+    button:hover {
+      background: #f1f2f7;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+    button.primary {
+      background: var(--ink);
+      color: white;
+      border: 0;
+      box-shadow: 0 2px 3px #161d2914;
+    }
+    button.primary:hover {
+      background: #393c51;
+    }
+    .link,
+    nav button {
+      border: 0;
+      background: none;
+      padding: 0;
+      height: auto;
+      color: var(--soft);
+      box-shadow: none;
+    }
+    .link:hover,
+    nav button:hover {
+      color: var(--violet);
+      background: none;
+    }
+    svg.icon {
+      width: 17px;
+      height: 17px;
+      flex: none;
+      vertical-align: middle;
+      pointer-events: none;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+    main,
+    .nav {
+      width: min(1260px, 92%);
+      margin: auto;
+    }
+    .row,
+    .nav,
+    .brand,
+    nav,
+    .actions,
+    .op,
+    .metrics,
+    .legend,
+    .groupbox,
+    .search,
+    .identity,
+    .label,
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav {
+      height: 70px;
+      gap: 55px;
+    }
+    .brand {
+      font-size: 23px;
+      letter-spacing: -1px;
+      font-weight: 750;
+    }
+    .brand svg {
+      width: 33px;
+      height: 33px;
+    }
+    nav {
+      height: 100%;
+      gap: 32px;
+    }
+    nav button {
+      height: 100%;
+      border-radius: 0;
+      position: relative;
+    }
+    nav button.on {
+      color: var(--ink);
+    }
+    nav button.on:after {
+      content: "";
+      position: absolute;
+      background: var(--ink);
+      height: 3px;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      border-radius: 2px;
+    }
+    .push,
+    #state {
+      margin-left: auto;
+    }
+    #state,
+    small,
+    .muted,
+    .foot {
+      font-size: 13px;
+      color: var(--soft);
+    }
+    #state,
+    .label {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    #state:before,
+    .label:before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f3aa43;
+    }
+    #state.online:before {
+      background: #17ac79;
+      box-shadow: 0 0 0 4px #e3f7ef;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 27px;
+      letter-spacing: -1px;
+      line-height: 1.2;
+    }
+    h2 {
+      font-size: 19px;
+      letter-spacing: -0.45px;
+    }
+    .heading {
+      margin: 28px 0 20px;
+    }
+    .groupbox {
+      font-size: 13px;
+      border-left: 1px solid #d5dae3;
+      margin-left: 8px;
+      padding-left: 18px;
+      color: var(--soft);
+      gap: 5px;
+    }
+    select {
+      appearance: none;
+      background: white
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23566070' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+        no-repeat right 11px center;
+      padding: 0 32px 0 13px;
+    }
+    #group {
+      color: var(--ink);
+      font-weight: 600;
+      border: none;
+      background-color: transparent;
+      padding-left: 5px;
+      width: auto;
+      max-width: 240px;
+      height: 30px;
+      font-size: 14px;
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    section,
+    .hero,
+    .realtime {
+      background: white;
+      border: 1px solid var(--line);
+      box-shadow: 0 2px 4px #141b2a03;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .hero {
+      position: relative;
+      isolation: isolate;
+      background:
+        radial-gradient(
+          ellipse 76% 100% at 85% 105%,
+          #493681 0%,
+          transparent 95%
+        ),
+        linear-gradient(120deg, #151729, #22203d);
+      border: 0;
+      color: white;
+      padding: 26px 30px;
+      min-height: 218px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    #mesh {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      mask-image: linear-gradient(90deg, transparent 0%, #0003 28%, black 64%);
+    }
+    .label {
+      font-size: 13px;
+      color: #e1e3f6;
+      letter-spacing: 0.5px;
+    }
+    .label:before {
+      background: #7af2cd;
+      box-shadow: 0 0 0 4px #86fbd01c;
+    }
+    .identity {
+      margin: 15px 0 5px;
+      max-width: 100%;
+      gap: 12px;
+    }
+    #current {
+      font-size: 29px;
+      font-weight: 650;
+      letter-spacing: -0.7px;
+      line-height: 1.35;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 1px 6px #17162c55;
+    }
+    #meta {
+      font-size: 13px;
+      color: #c1c4da;
+      margin-bottom: 24px;
+    }
+    .hero button {
+      font-size: 13px;
+      border-radius: 9px;
+      height: 36px;
+      padding: 0 15px;
+    }
+    #testCurrent {
+      border: none;
+      background: #fdfdff;
+      color: #191a30;
+    }
+    #testCurrent:hover {
+      background: #e8e6ff;
+    }
+    #change {
+      background: #ffffff0c;
+      color: white;
+      border: 1px solid #ffffff45;
+      backdrop-filter: blur(9px);
+    }
+    #change:hover {
+      background: #ffffff25;
+    }
+    .realtime {
+      padding: 23px 26px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    .realtime h2 {
+      font-size: 16px;
+    }
+    .realtime small {
+      font-size: 12px;
+    }
+    .metrics {
+      margin: 15px 0 2px;
+      gap: 0;
+    }
+    .metrics > div {
+      width: 50%;
+    }
+    .legend {
+      font-size: 12px;
+      color: var(--soft);
+      gap: 5px;
+    }
+    .legend .icon {
+      width: 15px;
+      height: 15px;
+      stroke-width: 2.4;
+    }
+    .num {
+      font-size: 26px;
+      font-weight: 650;
+      letter-spacing: -0.9px;
+    }
+    .num small {
+      letter-spacing: 0;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .plot {
+      position: relative;
+      flex: 1;
+      min-height: 51px;
+      background: repeating-linear-gradient(
+        to bottom,
+        #e9ecf2 0 1px,
+        transparent 1px 50%
+      );
+      border-bottom: 1px solid #e9ecf2;
+      margin: 6px 0;
+    }
+    .plot svg {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      inset: 0;
+    }
+    .axis {
+      display: flex;
+      justify-content: space-between;
+      color: #838d9c;
+      font-size: 10px;
+    }
+    .up {
+      color: var(--up);
+    }
+    .down {
+      color: var(--down);
+    }
+    .toolbar {
+      padding: 20px 23px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #count,
+    #total {
+      font-size: 12px;
+      padding: 2px 8px;
+      background: #f1f3f7;
+      border-radius: 7px;
+      font-weight: 550;
+    }
+    .search {
+      position: relative;
+    }
+    .search .icon {
+      position: absolute;
+      left: 12px;
+      color: #828c9c;
+    }
+    #query {
+      padding-left: 36px;
+      width: 212px;
+    }
+    .actions {
+      gap: 9px;
+    }
+    .toolbar input,
+    .toolbar select,
+    .toolbar button {
+      font-size: 13px;
+      height: 36px;
+    }
+    .scroll {
+      overflow: auto;
+      max-height: 68vh;
+      scrollbar-width: thin;
+    }
+    table {
+      width: 100%;
+      border-spacing: 0;
+      text-align: left;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    th,
+    td {
+      border-bottom: 1px solid #edf0f3;
+      padding: 13px 11px;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f8f9fb;
+      border-top: 1px solid #edf0f3;
+      color: #667080;
+      font-size: 12px;
+      font-weight: 520;
+      z-index: 2;
+    }
+    th:first-child,
+    td:first-child {
+      padding-left: 24px;
+    }
+    th:last-child,
+    td:last-child {
+      text-align: right;
+      padding-right: 24px;
+    }
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    th.sortable:hover,
+    th.sorted {
+      color: var(--violet);
+    }
+    th .icon {
+      width: 13px;
+      height: 13px;
+      margin-left: 5px;
+      color: #9aa2af;
+    }
+    tbody tr:hover {
+      background: #f8f9fd;
+    }
+    tr.active {
+      background: #f7f6ff;
+    }
+    tr.active td:first-child {
+      box-shadow: inset 3px 0 #7b62e8;
+    }
+    .name {
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      vertical-align: middle;
+      gap: 11px;
+      max-width: 265px;
+    }
+    .name .text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .flag {
+      font-size: 21px;
+      line-height: 1.25;
+    }
+    .factor {
+      color: #758092;
+      font-size: 11px;
+      font-weight: 550;
+      background: #f1f3f6;
+      border-radius: 5px;
+      padding: 1px 5px;
+    }
+    .tag {
+      margin-left: 9px;
+      font-size: 11px;
+      display: inline-block;
+      background: #ebe7ff;
+      color: #5c41c0;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .dim {
+      color: #aab2bf;
+    }
+    #rows td.up,
+    #rows td.down {
+      font-weight: 600;
+    }
+    .meter {
+      width: 76px;
+      height: 3px;
+      border-radius: 5px;
+      background: #eceef3;
+      margin-top: 5px;
+      display: block;
+    }
+    .meter i {
+      display: block;
+      height: 100%;
+      background: currentColor;
+      opacity: 0.74;
+      border-radius: 5px;
+    }
+    .op {
+      justify-content: flex-end;
+      gap: 15px;
+    }
+    .op button {
+      font-size: 13px;
+    }
+    .op .test {
+      border: 1px solid #e1e4eb;
+      border-radius: 7px;
+      padding: 5px 10px;
+      color: #30374a;
+      background: white;
+    }
+    .op .test:hover {
+      border-color: #a79bea;
+      color: var(--violet);
+    }
+    .op .icon {
+      width: 15px;
+      height: 15px;
+    }
+    .op .switch {
+      color: #5041b3;
+    }
+    .foot {
+      padding: 15px 23px;
+      font-size: 12px;
+    }
+    .empty {
+      padding: 48px;
+      text-align: center !important;
+      color: var(--soft);
+    }
+    #notice {
+      margin-bottom: 18px;
+      padding: 13px 18px;
+      background: #e4f4ee;
+      color: #146753;
+      border-radius: 11px;
+    }
+    #notice.bad {
+      background: #ffede5;
+      color: #963315;
+    }
+    dialog {
+      width: min(505px, 94vw);
+      border: none;
+      border-radius: 21px;
+      box-shadow: 0 24px 100px #10142944;
+      padding: 26px;
+      color: var(--ink);
+    }
+    dialog::backdrop {
+      background: #10142963;
+      backdrop-filter: blur(3px);
+    }
+    dialog .row {
+      margin-bottom: 12px;
+    }
+    dialog p {
+      color: var(--soft);
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    dialog label {
+      display: block;
+      font-size: 13px;
+      font-weight: 550;
+    }
+    dialog select,
+    dialog input:not([type="checkbox"]) {
+      margin: 6px 0 14px;
+      width: 100%;
+      font-weight: 400;
+    }
+    #multi,
+    #options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    #multi label,
+    #options label {
+      min-width: 0;
+    }
+    #go {
+      width: 100%;
+      height: 44px;
+    }
+    #estimate {
+      padding: 16px 18px;
+      border-radius: 13px;
+      background: #f4f2ff;
+      margin-bottom: 17px;
+    }
+    #estimate strong {
+      font-size: 21px;
+      letter-spacing: -0.5px;
+      color: #563bc1;
+    }
+    #estimate .row {
+      margin: 0 0 6px;
+    }
+    #estimate p {
+      margin: 6px 0;
+      color: #4e4d64;
+    }
+    #estimate small {
+      font-size: 12px;
+      display: block;
+    }
+    #warning {
+      margin: 0 0 16px;
+      color: #924416;
+    }
+    #detail {
+      width: min(620px, 95vw);
+    }
+    .stats {
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .stats > div {
+      background: #f6f7fa;
+      padding: 14px;
+      border-radius: 12px;
+      flex: 1;
+    }
+    .stats b {
+      font-size: 20px;
+      display: block;
+    }
+    #historyBody {
+      max-height: 51vh;
+    }
+    @media (max-width: 1080px) {
+      main,
+      .nav {
+        width: 95%;
+      }
+      .toolbar {
+        gap: 8px;
+        padding: 16px;
+      }
+      .name {
+        max-width: 190px;
+      }
+      .hero {
+        padding: 23px;
+      }
+      .summary {
+        gap: 14px;
+      }
+      #query {
+        width: 175px;
+      }
+      th,
+      td {
+        padding: 12px 8px;
+      }
+      .actions {
+        gap: 6px;
+      }
+    }
+    @media (max-width: 840px) {
+      .nav {
+        gap: 28px;
+      }
+      .toolbar .push {
+        margin-left: 0;
+      }
+      .realtime {
+        padding: 20px 17px;
+      }
+      .num {
+        font-size: 22px;
+      }
+      #current {
+        font-size: 23px;
+      }
+      .hero button {
+        padding: 0 11px;
+      }
+
+      .summary {
+        grid-template-columns: 1fr 1fr;
+      }
+      .hero,
+      .realtime {
+        min-width: 0;
+      }
+      .groupbox {
+        margin: 0;
+        padding-left: 10px;
+      }
+    }
+    @media (max-width: 720px) {
+      main,
+      .nav {
+        width: 92%;
+      }
+      .nav {
+        height: 60px;
+        gap: 20px;
+      }
+      .brand {
+        font-size: 19px;
+        gap: 6px;
+      }
+      .brand svg {
+        width: 27px;
+        height: 27px;
+      }
+      nav {
+        gap: 14px;
+      }
+      nav button {
+        font-size: 13px;
+      }
+      nav .icon,
+      #state {
+        font-size: 0;
+      }
+      nav .icon {
+        display: none;
+      }
+      #state {
+        gap: 0;
+      }
+      .heading {
+        margin: 19px 0 14px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      .groupbox {
+        margin-left: auto;
+        border: none;
+        padding: 0;
+      }
+      .groupbox span {
+        display: none;
+      }
+      #group {
+        max-width: 165px;
+      }
+      .heading .actions {
+        width: 100%;
+      }
+      .heading .actions button {
+        height: 34px;
+        flex: 1;
+      }
+      #route {
+        display: flex;
+      }
+      .summary {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .hero {
+        padding: 20px;
+        min-height: 183px;
+      }
+      .identity {
+        margin: 10px 0 4px;
+      }
+      #meta {
+        margin-bottom: 16px;
+      }
+      .realtime {
+        padding: 14px 18px;
+      }
+      .metrics {
+        margin-top: 9px;
+      }
+      .plot {
+        min-height: 35px;
+      }
+      .axis {
+        display: none;
+      }
+      .toolbar {
+        padding: 15px;
+        gap: 8px;
+      }
+      .toolbar .search {
+        flex: 1;
+      }
+      #query {
+        width: 100%;
+      }
+      .toolbar .actions {
+        width: 100%;
+      }
+      .toolbar .actions > * {
+        flex: 1;
+      }
+      .toolbar h2 {
+        font-size: 16px;
+      }
+      #nodes table,
+      #rows {
+        display: block;
+        width: 100%;
+      }
+      #columns {
+        display: block;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      #columns tr {
+        display: flex;
+      }
+      #columns th {
+        padding: 10px 7px;
+        position: static;
+      }
+      #columns th:first-child {
+        padding-left: 14px;
+      }
+      #columns th:last-child {
+        display: none;
+      }
+      #rows tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        padding: 16px;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      #rows td {
+        padding: 0;
+        border: none;
+      }
+      #rows td:first-child,
+      #rows td.empty {
+        grid-column: 1/-1;
+        box-shadow: none;
+      }
+      #rows .name {
+        max-width: 78%;
+      }
+      #rows .latency {
+        display: none;
+      }
+      #rows td:nth-child(n + 3):nth-child(-n + 6) {
+        font-size: 15px;
+      }
+      #rows td:nth-child(n + 3):nth-child(-n + 6):before {
+        display: block;
+        font-size: 11px;
+        color: var(--soft);
+        font-weight: 450;
+      }
+      #rows td:nth-child(3):before {
+        content: "最近上传";
+      }
+      #rows td:nth-child(4):before {
+        content: "最近下载";
+      }
+      #rows td:nth-child(5):before {
+        content: "上传峰值";
+      }
+      #rows td:nth-child(6):before {
+        content: "下载峰值";
+      }
+      .meter {
+        width: 85%;
+      }
+      #rows .muted {
+        align-self: center;
+      }
+      .foot {
+        padding: 13px;
+      }
+      .stats {
+        gap: 6px;
+      }
+      .stats > div {
+        padding: 10px;
+      }
+      .stats b {
+        font-size: 16px;
+      }
+      dialog {
+        padding: 20px;
+      }
+      #multi {
+        display: block;
+      }
+      #estimate {
+        padding: 12px;
+      }
+      #estimate strong {
+        font-size: 18px;
+      }
+    }
+
+    .summary {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .hero {
+      min-width: 0;
+      padding: 21px 23px;
+      min-height: 228px;
+    }
+    .hero.default {
+      background: linear-gradient(120deg, #122432, #163743);
+    }
+    .hero canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      mask-image: linear-gradient(90deg, transparent, #0001 40%, #000b);
+    }
+    .hero .label {
+      width: 100%;
+      font-weight: 600;
+    }
+    .hero .label small {
+      margin-left: auto;
+      color: #d3d7e6;
+      letter-spacing: 0;
+      font-weight: 450;
+    }
+    .hero .identity {
+      margin: 13px 0 5px;
+      font-size: 23px;
+      font-weight: 650;
+      letter-spacing: -0.6px;
+      display: block;
+    }
+    .hero .identity,
+    .isp,
+    .address {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+    .address {
+      font-size: 14px;
+      font-weight: 550;
+    }
+    .isp {
+      font-size: 12px;
+      color: #c7d2e1;
+      margin: 3px 0 18px;
+    }
+    .mismatch {
+      color: #ffdf99;
+    }
+    .hero .row {
+      margin-top: auto;
+    }
+    .hero button {
+      height: 33px;
+      padding: 0 12px;
+    }
+    .hero button + button {
+      background: #ffffff0c;
+      backdrop-filter: blur(8px);
+      border: 1px solid #ffffff52;
+      color: white;
+    }
+    .hero button + button:hover {
+      background: #ffffff25;
+    }
+    #checks label {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 8px 0;
+    }
+    #checks label:has(:checked) {
+      background: #f6f4ff;
+      border-color: #baaeff;
+    }
+    #checks input {
+      width: 17px;
+      height: 17px;
+    }
+    #checks small {
+      display: block;
+      font-weight: 400;
+      font-size: 12px;
+    }
+    #checks label:has(:disabled) {
+      opacity: 0.55;
+    }
+    #followers {
+      font-size: 12px;
+      margin: 10px 0;
+      color: #775116;
+    }
+    #scopeHint {
+      font-size: 12px;
+    }
+    #modeInfo {
+      font-size: 12px;
+      color: var(--soft);
+    }
+    #route {
+      display: inline-flex;
+    }
+    @media (max-width: 1020px) {
+      .summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .realtime {
+        grid-column: 1/-1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px 20px;
+        padding: 14px 22px;
+      }
+      .realtime .row {
+        grid-column: 1;
+      }
+      .metrics {
+        grid-column: 1;
+        margin: 0;
+      }
+      .plot {
+        grid-column: 2;
+        grid-row: 1/3;
+      }
+      .axis {
+        display: none;
+      }
+      #modeInfo {
+        display: none;
+      }
+      .hero {
+        min-height: 210px;
+      }
+    }
+    @media (max-width: 720px) {
+      .hero {
+        padding: 14px;
+        min-height: 176px;
+        border-radius: 13px;
+      }
+      .summary {
+        gap: 8px;
+      }
+      .hero .identity {
+        font-size: 16px;
+        margin: 9px 0 5px;
+      }
+      .hero .label {
+        font-size: 12px;
+      }
+      .hero .label small {
+        display: none;
+      }
+      .hero .row {
+        width: 100%;
+        gap: 6px;
+      }
+      .hero button {
+        padding: 0 7px;
+        font-size: 12px;
+        flex: 1;
+      }
+      .hero .icon {
+        display: none;
+      }
+      .isp,
+      .address {
+        font-size: 11px;
+      }
+      .isp {
+        margin-bottom: 10px;
+      }
+      .realtime {
+        display: flex;
+        gap: 0;
+        padding: 14px;
+      }
+      .metrics {
+        margin-top: 8px;
+      }
+      .toolbar .actions {
+        flex-wrap: wrap;
+      }
+      .toolbar .actions button {
+        padding: 0 9px;
+      }
+    }
+    @media (max-width: 380px) {
+      .hero {
+        padding: 10px;
+      }
+      .hero .identity {
+        font-size: 14px;
+      }
+      .address {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+    .hero .row button:first-child {
+      color: #1b2230;
+      background: #fff;
+      border: 0;
+    }
+    .hero .row button:first-child:hover {
+      background: #eaeaff;
+    }
+    #groupSwitch {
+      font-size: 12px;
+      color: var(--violet);
+    }
+    @media (max-width: 720px) {
+      #groupSwitch {
+        order: 1;
+      }
+      .toolbar .search {
+        min-width: 130px;
+      }
+    }
+    #quality {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      border: 1px solid #dce2ed;
+      border-radius: 13px;
+      background: white;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+    #quality.warn {
+      background: #fff6ee;
+      border-color: #f3d7be;
+      color: #8a421a;
+    }
+    #quality a {
+      margin-left: auto;
+      text-decoration: none;
+      font-weight: 600;
+      color: #5945ba;
+    }
+    #qualityText {
+      max-width: 85%;
+      overflow-wrap: anywhere;
+    }
+    .drop {
+      display: block;
+      color: #b2391d;
+      font-size: 12px;
+      font-weight: 550;
+      margin-top: 4px;
+    }
+    #aiPath {
+      font-size: 12px;
+      color: #d9d4ff;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin: 6px 0 10px;
+    }
+    .hero.ai .isp {
+      margin-bottom: 0;
+    }
+    .hero.ai .label small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 50%;
+    }
+    @media (max-width: 720px) {
+      .hero.ai .label small {
+        font-size: 10px;
+      }
+      .hero.ai .label {
+        gap: 5px;
+      }
+    }
+    @media (max-width: 720px) {
+      .heading .actions button {
+        padding: 0 6px;
+        font-size: 12px;
+      }
+      .heading .actions {
+        gap: 5px;
+      }
+      .heading .actions .icon {
+        display: none;
+      }
+    }
+    @media (max-width: 930px) {
+      #modeInfo {
+        display: none;
+      }
+    }
+    #bestDialog {
+      width: min(680px, 94vw);
+    }
+    #bestDialog form > label:has(#bestMode),
+    #bestDialog form > label:has(#bestRole) {
+      display: inline-block;
+      width: calc(50% - 8px);
+      vertical-align: top;
+    }
+    #bestDialog form > label:has(#bestMode) {
+      margin-right: 10px;
+    }
+    #bestDialog select {
+      max-width: 100%;
+    }
+    #bestDialog p {
+      margin: 10px 0;
+    }
+    #bestDialog #presets[hidden] {
+      display: none !important;
+    }
+  </style>
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <svg viewBox="0 0 36 36">
+          <rect width="36" height="36" rx="11" fill="#1e1d35" />
+          <path d="M8 25 16 9h13l-2.5 5h-7L14 25Z" fill="#b4a6ff" />
+          <path d="m17 27 5-10h6l-5 10Z" fill="#76e1c6" /></svg
+        >ProxyScope
+      </div>
+      <nav>
+        <button id="home" class="on" data-icon="grid">节点测速</button
+        ><button id="live" data-icon="network">活跃连接</button>
+        <button onclick="location.href = '/quality'">质量与巡检</button>
+      </nav>
+      <span id="state">连接中</span>
+    </div>
+  </header>
+  <main>
+    <div class="row heading">
+      <h1 id="title">节点测速</h1>
+      <label class="groupbox"
+        ><span>策略组</span
+        ><select id="group" aria-label="策略组"></select
+      ></label>
+      <div class="actions push">
+        <span id="modeInfo"></span
+        ><button
+          id="verify"
+          data-icon="globe"
+          title="通过 Cloudflare 和 ChatGPT 检测 IP，由 IPLocation 查询运营商"
+        >
+          核验出口</button
+        ><button id="best" data-icon="gauge">一键选优</button
+        ><button class="primary" id="batch" data-icon="layers">批量测速</button>
+      </div>
+    </div>
+    <div class="summary">
+      <div class="hero default">
+        <canvas id="defaultMesh" aria-hidden="true"></canvas>
+        <div class="label">默认代理<small id="defaultGroup"></small></div>
+        <div id="defaultTitle" class="identity">读取中…</div>
+        <div id="defaultExit" class="address">正在核验出口…</div>
+        <div class="isp" id="defaultIsp"></div>
+        <div class="row">
+          <button id="defaultSwitch" data-icon="swap" disabled>切换</button
+          ><button id="defaultTest" data-icon="gauge" disabled>测速</button>
+        </div>
+      </div>
+      <div class="hero ai">
+        <canvas id="aiMesh" aria-hidden="true"></canvas>
+        <div class="label">ChatGPT<small id="aiGroup"></small></div>
+        <div id="aiTitle" class="identity">读取中…</div>
+        <div id="aiExit" class="address">正在核验出口…</div>
+        <div class="isp" id="aiIsp"></div>
+        <div id="aiPath"></div>
+        <div class="row">
+          <button id="aiSwitch" data-icon="swap" disabled>切换</button
+          ><button id="aiTest" data-icon="gauge" disabled>测速</button>
+        </div>
+      </div>
+      <div class="realtime">
+        <div class="row">
+          <h2>实时网速</h2>
+          <small class="push">全局流量 · 近 60 秒</small>
+        </div>
+        <div class="metrics">
+          <div>
+            <div class="legend" data-icon="up">上传</div>
+            <div class="num" id="up">—</div>
+          </div>
+          <div>
+            <div class="legend" data-icon="down">下载</div>
+            <div class="num" id="down">—</div>
+          </div>
+        </div>
+        <div class="plot">
+          <svg id="upChart"></svg><svg id="downChart"></svg>
+        </div>
+        <div class="axis"><span>60 秒前</span><span>现在</span></div>
+      </div>
+    </div>
+    <aside id="quality">
+      <span id="qualityText">正在读取线路质量…</span
+      ><a href="/quality" target="_blank" rel="noopener">跨订阅趋势 ↗</a>
+    </aside>
+    <div class="row" id="notice" hidden>
+      <span id="message"></span
+      ><button class="push link" id="stop" hidden>停止</button
+      ><button class="push link" id="dismiss">关闭</button>
+    </div>
+    <section id="nodes">
+      <div class="row toolbar">
+        <h2>节点列表</h2>
+        <small id="count"></small
+        ><button class="link" id="groupSwitch">切换本组</button
+        ><label class="search push" data-icon="search"
+          ><input
+            id="query"
+            type="search"
+            placeholder="搜索节点或地区"
+            aria-label="搜索节点"
+        /></label>
+        <div class="actions">
+          <select id="filter" aria-label="筛选记录">
+            <option value="all">全部节点</option>
+            <option value="ts">已测速</option>
+            <option value="used">有使用记录</option>
+            <option value="new">未测速</option></select
+          ><button id="route" title="按 speed.cloudflare.com 的当前路由测速">
+            测当前路由</button
+          ><button id="ping" data-icon="pulse">测延迟</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead id="columns"></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="foot">
+        点击节点名查看测速历史。峰值来自日常使用，横线表示暂无记录。
+      </div>
+    </section>
+    <section id="connections" hidden>
+      <div class="row toolbar">
+        <h2>活跃连接</h2>
+        <small id="total"></small
+        ><input
+          type="search"
+          class="push"
+          id="host"
+          placeholder="搜索域名或节点"
+        /><select id="order">
+          <option value="up_rate">上传最快</option>
+          <option value="down_rate">下载最快</option>
+          <option value="upload">累计上传最多</option>
+          <option value="download">累计下载最多</option>
+        </select>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>目标地址</th>
+              <th>节点</th>
+              <th>↑ 上传</th>
+              <th>↓ 下载</th>
+              <th>累计上传</th>
+              <th>累计下载</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="links"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <dialog id="detail">
+    <div class="row">
+      <h2 id="detailName"></h2>
+      <button class="push link" onclick="this.closest('dialog').close()">
+        关闭
+      </button>
+    </div>
+    <div id="peaks" class="stats"></div>
+    <b>测速历史</b>
+    <p class="muted">
+      最近 100 次成功测速。测试数据包含上传探测包，不含协议开销及倍率。
+    </p>
+    <div class="scroll" id="historyBody"></div>
+  </dialog>
+  <dialog id="bestDialog">
+    <div class="row">
+      <h2>跨配置选优</h2>
+      <button class="link push" onclick="$('bestDialog').close()">关闭</button>
+    </div>
+    <p>
+      智能模式先测全部候选延迟，再按预算轻测（192 KiB），前 15 名精测（8
+      MiB），前 5 名复测。精测优先排名。结果仅代表本轮通过检测的节点。
+    </p>
+    <form id="bestForm">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+        <label style="min-width: 0"
+          >订阅<select id="bestProfile">
+            <option value="">全部订阅</option>
+          </select></label
+        ><label style="min-width: 0"
+          >候选节点<select id="bestNode" disabled>
+            <option value="">全部候选</option>
+          </select></label
+        >
+      </div>
+      <label
+        >测速方式<select id="bestMode">
+          <option value="smart">智能 · 分阶段筛选</option>
+          <option value="latency">只测延迟 · 不测带宽、不切换</option>
+          <option value="quick">省流 · 抽样 768 KiB</option>
+          <option value="deep">全面 · 每节点 8 MiB，受预算限制</option>
+        </select></label
+      >
+      <label
+        >目标线路<select id="bestRole">
+          <option value="claude">Claude</option>
+          <option value="gemini">Gemini</option>
+          <option value="copilot">Copilot</option>
+          <option value="ai" selected>ChatGPT · 验证站点连通性</option>
+          <option value="default">默认代理 · 跟随它的组也会变化</option>
+        </select></label
+      >
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+        <label
+          >排名依据<select id="bestMetric">
+            <option value="coding">AI编程</option>
+            <option value="game">游戏</option>
+            <option value="video">视频</option>
+            <option value="web">网页</option>
+            <option value="file">文件</option>
+            <option value="value">性价比</option>
+            <option value="up">上传最快</option>
+            <option value="down">下载最快</option>
+            <option value="delay">延迟最低</option>
+          </select></label
+        >
+        <label
+          >本轮预算（MiB）<input
+            type="number"
+            id="bestBudget"
+            required
+            min="0.25"
+            max="16384"
+            step="0.25"
+            value="4.5"
+        /></label>
+      </div>
+      <div
+        style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px"
+        id="presets"
+      >
+        <button type="button">2.25</button><button type="button">4.5</button
+        ><button type="button">10</button><button type="button">25</button
+        ><button type="button">100</button><button type="button">256</button>
+      </div>
+      <div
+        style="
+          padding: 13px;
+          background: #f4f6fa;
+          border-radius: 12px;
+          margin-bottom: 14px;
+        "
+      >
+        <div id="bestCost" aria-live="polite"></div>
+        <small style="display: block; margin-top: 8px"
+          >按节点标注倍率预留，低于 1× 或未知按
+          1×。失败不退额。预算不含延迟检测、站点核验、握手及重传，实际扣量可能更高。</small
+        >
+      </div>
+      <label style="padding: 13px; background: #f2f0ff; border-radius: 10px"
+        ><input type="checkbox" id="bestAuto" /> 自动应用本轮第一名<small
+          style="display: block; margin-top: 6px"
+          >跨配置会重启
+          FlClash，可能启用其自动运行并短暂断网，所有分流规则及其他分组也会随订阅改变。核验失败会尝试恢复。</small
+        ></label
+      >
+      <button class="primary" id="bestGo" style="width: 100%; margin: 14px 0">
+        只比较
+      </button>
+    </form>
+    <button id="halt" hidden onclick="fetch('/stop', { method: 'POST' })">
+      停止选优</button
+    ><small id="bestUsage"></small>
+    <div id="bestStatus" role="status"></div>
+    <div id="bestResults"></div>
+  </dialog>
+  <dialog id="setup">
+    <form id="form">
+      <div class="row">
+        <h2 id="actionTitle"></h2>
+        <button
+          type="button"
+          class="link push"
+          onclick="this.closest('dialog').close()"
+        >
+          关闭
+        </button>
+      </div>
+      <p id="target"></p>
+      <label id="picker">目标节点<select id="choose"></select></label>
+      <div id="scopePanel" hidden>
+        <b>应用到哪些策略组？</b>
+        <div id="checks"></div>
+        <div id="followers"></div>
+        <p id="scopeHint">
+          只修改勾选的组。新连接按规则分流，已有连接可能继续使用原线路。
+        </p>
+      </div>
+      <div id="multi">
+        <label
+          >地区或节点（用 | 分隔）<input
+            id="pattern"
+            placeholder="例如 香港|日本" /></label
+        ><label
+          >选延迟最低的前几名<input
+            type="number"
+            id="limit"
+            min="1"
+            max="30"
+            value="5"
+        /></label>
+        <label style="grid-column: 1/-1"
+          >节点流量倍率<select id="cap">
+            <option value="0">不限倍率</option>
+            <option value="1">只测 1× 及以下</option>
+            <option value="2">不超过 2×</option>
+            <option value="3">不超过 3×</option>
+            <option value="5">不超过 5×</option>
+          </select></label
+        >
+      </div>
+      <div id="options">
+        <label
+          >测速方向<select id="direction">
+            <option value="both">上传和下载</option>
+            <option value="up">仅上传</option>
+            <option value="down">仅下载</option>
+          </select></label
+        ><label
+          >测速模式<select id="duration">
+            <option value="3.5">标准 · 3.5 秒</option>
+            <option value="eco">省流 · 小样本</option>
+            <option value="2">快速 · 2 秒</option>
+            <option value="6">较长 · 6 秒</option>
+          </select></label
+        >
+      </div>
+      <div id="estimate">
+        <div class="row">
+          <b>预计测试数据</b><strong class="push" id="budget"></strong>
+        </div>
+        <p id="breakdown"></p>
+        <p id="cost"></p>
+        <small id="extra"></small>
+      </div>
+      <label id="warning"
+        ><input type="checkbox" id="allow" />
+        允许临时切换在用线路。独立测速组尚未生效，可能影响其他应用。测试后将尝试恢复原节点。</label
+      >
+      <p></p>
+      <button class="primary" id="go">开始测速</button>
+    </form>
+  </dialog>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      esc = (v) =>
+        String(v ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+    const time = (t) =>
+      t ? new Date(t * 1000).toLocaleString("zh-CN", { hour12: false }) : "—";
+    function rate(v, speed = true, hero = false) {
+      if (v == null) return '<span class="dim">—</span>';
+      let i = 0;
+      while (v >= 1024 && i < 3) {
+        i++;
+        v /= 1024;
+      }
+      let unit = ["B", "KB", "MB", "GB"][i] + (speed ? "/s" : "");
+      return (
+        v.toFixed(i ? 2 : 0) +
+        " " +
+        (hero ? "<small>" + unit + "</small>" : unit)
+      );
+    }
+    function notice(msg, bad = false, stop = false) {
+      $("notice").hidden = !msg;
+      $("message").textContent = msg;
+      $("notice").classList.toggle("bad", bad);
+      $("stop").hidden = !stop;
+      $("dismiss").hidden = stop;
+    }
+    $("dismiss").onclick = () => notice("");
+    async function api(path, body) {
+      let r = await fetch(
+        "/api/" + path,
+        body
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            }
+          : {},
+      );
+      let data = await r.json();
+      if (!r.ok) throw Error(data.error);
+      return data;
+    }
+    let groups = [],
+      hist = {},
+      statusInfo = {},
+      sort = "",
+      asc = false,
+      busy = false,
+      mode,
+      node,
+      visible = [],
+      connections = [];
+    const group = () => groups.find((g) => g.name === $("group").value);
+    const icons = {
+      grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+      network: "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4",
+      gauge:
+        "M3 18a10 10 0 1 1 18 0H3Z M12 14l5-6 M11 14a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      layers: "M2 7 12 2l10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5",
+      globe:
+        "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0 M2 12h20 M12 2q-8 10 0 20 8-10 0-20",
+      swap: "M3 7h17l-4-4 M21 17H4l4 4",
+      up: "M12 20V4m-7 7 7-7 7 7",
+      down: "M12 4v16m-7-7 7 7 7-7",
+      search: "M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M15 15l6 6",
+      pulse: "M2 12h5l3-8 4 16 3-8h5",
+      sort: "m8 9 4-4 4 4m-8 6 4 4 4-4",
+    };
+    function icon(k) {
+      return (
+        '<svg aria-hidden="true" class="icon ' +
+        k +
+        '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+        icons[k] +
+        '"/></svg>'
+      );
+    }
+    document
+      .querySelectorAll("[data-icon]")
+      .forEach((e) => e.insertAdjacentHTML("afterbegin", icon(e.dataset.icon)));
+    // Decorative wave field. The adjacent chart uses only controller samples.
+    function drawMesh(c) {
+      const w = c.clientWidth,
+        h = c.clientHeight,
+        d = Math.min(devicePixelRatio, 2);
+      if (!w || !h) return;
+      c.width = w * d;
+      c.height = h * d;
+      const ctx = c.getContext("2d");
+      ctx.scale((w * d) / 640, (h * d) / 225);
+      for (let x = 12; x < 650; x += 19)
+        for (let y = 10; y < 225; y += 19) {
+          ctx.fillStyle = "#c4bcff30";
+          ctx.fillRect(x, y, 1.1, 1.1);
+        }
+      function point(u, t) {
+        const x = 640 * u,
+          y =
+            142 +
+            110 * t -
+            109 * Math.exp(-Math.pow((u - 0.815 - 0.23 * t) / 0.165, 2)) -
+            48 * Math.exp(-Math.pow((u - 0.35 + 0.35 * t) / 0.16, 2)) +
+            32 * Math.sin(8 * u + 4.5 * t - 2.8);
+        return [x, y];
+      }
+      ctx.lineWidth = 0.85;
+      for (let j = 0; j <= 63; j++) {
+        let t = j / 63;
+        ctx.beginPath();
+        for (let i = 0; i <= 190; i++) ctx.lineTo(...point(i / 190, t));
+        let grad = ctx.createLinearGradient(230, 0, 640, 0);
+        grad.addColorStop(0, "#8680ff");
+        grad.addColorStop(0.55, c.id === "defaultMesh" ? "#51d2c8" : "#a491ff");
+        grad.addColorStop(1, "#76eadc");
+        ctx.strokeStyle = grad;
+        ctx.globalAlpha = 0.3 + 0.56 * Math.pow(Math.cos(t * 6.28), 4);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 0.55;
+      ctx.globalAlpha = 0.24;
+      ctx.strokeStyle = "#b9caff";
+      for (let i = 0; i <= 96; i++) {
+        ctx.beginPath();
+        for (let j = 0; j <= 63; j++) ctx.lineTo(...point(i / 96, j / 63));
+        ctx.stroke();
+      }
+    }
+    document
+      .querySelectorAll(".hero canvas")
+      .forEach((c) => new ResizeObserver(() => drawMesh(c)).observe(c));
+    function parts(name) {
+      let flag = name.match(/^\p{Regional_Indicator}{2}/u)?.[0] || "",
+        m =
+          name.match(/[丨|]\s*(\d+(?:\.\d+)?)\s*[x×]\s*([A-Z]{2})?\s*$/i) ||
+          name.match(/\[倍率[:：]\s*([\d.]+)\]$/);
+      return {
+        flag,
+        label: name.slice(flag.length, m?.index ?? name.length).trim(),
+        factor: m ? Number(m[1]) : null,
+        code: m?.[2] || "",
+      };
+    }
+    function displayName(name) {
+      let { flag, label, factor } = parts(name);
+      return (
+        (flag ? '<span class="flag">' + esc(flag) + "</span>" : "") +
+        '<span class="text">' +
+        esc(label) +
+        "</span>" +
+        (factor !== null ? '<span class="factor">' + factor + "×</span>" : "")
+      );
+    }
+    function amount(mib) {
+      return Number((Math.ceil(mib * 100) / 100).toFixed(2)) + " MiB";
+    }
+    function estimate() {
+      let switching = mode === "switch",
+        batch = mode === "batch",
+        eco = $("duration").value === "eco",
+        dir = $("direction").value;
+      $("estimate").hidden = switching;
+      $("go").disabled = false;
+      $("limit").disabled = !batch;
+      if (switching) return;
+      let g = group(),
+        terms = $("pattern")
+          .value.toLowerCase()
+          .split("|")
+          .map((x) => x.trim())
+          .filter(Boolean);
+      let probe = groups.find(
+        (x) => x.name === statusInfo.speedtest_probe.group,
+      );
+      let allowed = new Set(probe?.nodes.map((n) => n.name));
+      let candidates = batch
+        ? g.nodes
+            .filter(
+              (n) =>
+                n.is_real &&
+                (!+$("cap").value ||
+                  (parts(n.name).factor ?? Infinity) <= +$("cap").value) &&
+                (!statusInfo.speedtest_probe.ready || allowed.has(n.name)) &&
+                (!terms.length ||
+                  terms.some((t) => n.name.toLowerCase().includes(t))),
+            )
+            .map((n) => n.name)
+        : [mode === "single" ? node : null];
+      let count = batch
+        ? Math.max(
+            0,
+            Math.min(candidates.length, 30, Math.floor(+$("limit").value)),
+          )
+        : 1;
+      let up = dir === "down" ? 0 : eco ? 0.25 : 4.125,
+        down = dir === "up" ? 0 : eco ? 0.5 : 4,
+        each = up + down;
+      $("budget").textContent = count
+        ? "最多 " + amount(each * count)
+        : "无匹配节点";
+      $("go").disabled = !count;
+      $("breakdown").textContent =
+        (batch ? "最多 " + count + " 个节点，每个" : "单节点") +
+        "上传 " +
+        up * 1024 +
+        " KiB，下载 " +
+        down * 1024 +
+        " KiB。";
+      let factors = candidates.map((n) => (n ? parts(n).factor : null));
+      let cost = "出口倍率未知，请以订阅扣量为准。";
+      if (count && factors.every((x) => x !== null)) {
+        factors.sort((a, b) => a - b);
+        let sum = (xs) => xs.reduce((a, b) => a + b, 0) * each;
+        let low = sum(factors.slice(0, count)),
+          high = sum(factors.slice(-count));
+        cost =
+          (batch
+            ? "按节点标注倍率，测满预计扣 "
+            : "按节点标注的 " + factors[0] + "× 折算，测满预计扣 ") +
+          (low === high ? amount(high) : amount(low) + " – " + amount(high)) +
+          "。";
+      }
+      $("cost").textContent = count ? cost : "请修改筛选或节点数。";
+      $("extra").textContent =
+        (batch ? "先测 " + candidates.length + " 个候选节点的延迟。" : "") +
+        "不含延迟检测、协议开销和重传。" +
+        (eco ? "省流样本较小，适合初筛。" : "实际传输量可能较少。");
+    }
+    for (let id of ["direction", "duration", "limit", "pattern", "cap"])
+      $(id).addEventListener("input", estimate);
+    let scopeNames = {},
+      profileId = "",
+      routeMode = "",
+      checkedFor = "",
+      exits = {},
+      checkVersion = 0,
+      scopeList = [];
+    const lookup = (name) => groups.find((x) => x.name === name);
+    const routeKeys = ["default", "ai"];
+    const routeLabels = { default: "默认代理", ai: "ChatGPT" };
+    function signature() {
+      return JSON.stringify([
+        profileId,
+        routeMode,
+        ...routeKeys.map((k) => lookup(scopeNames[k])?.chain),
+      ]);
+    }
+    function resolvedAI() {
+      if (routeMode !== "rule") return null;
+      const chain = exits.ai?.chain;
+      const target = chain?.length ? chain.at(-1) : scopeNames.ai;
+      if (
+        !target ||
+        target === scopeNames.default ||
+        target === scopeNames.catchAll
+      )
+        return null;
+      return lookup(target);
+    }
+    function routeGroup(key) {
+      return key === "ai" ? resolvedAI() : lookup(scopeNames.default);
+    }
+    function showRoutes() {
+      const ai = resolvedAI(),
+        chain = exits.ai?.chain;
+      const shared =
+        chain?.length &&
+        (chain.includes(scopeNames.default) ||
+          chain.at(-1) === scopeNames.catchAll);
+      $("aiPath").textContent =
+        routeMode !== "rule"
+          ? "当前未使用分流规则"
+          : ai
+            ? lookup(ai.now)
+              ? "跟随 " + ai.now
+              : "独立选择 · " + ai.name
+            : shared
+              ? "共用默认线路 · 无独立组"
+              : chain?.length
+                ? "实际出口 · 无独立可切换组"
+                : "未确认独立策略组";
+      $("aiPath").title =
+        chain?.slice().reverse().join(" → ") || ai?.chain.join(" → ") || "";
+
+      for (const key of routeKeys) {
+        const g = routeGroup(key),
+          leaf =
+            g?.leaf ||
+            exits[key]?.chain?.[0] ||
+            scopeNames[key] ||
+            "未匹配到策略组",
+          p = parts(leaf),
+          d = exits[key];
+        $(key + "Title").textContent = (p.flag ? p.flag + " " : "") + p.label;
+        $(key + "Title").title = g?.chain.join(" → ") || leaf;
+        $(key + "Group").textContent = g?.name || "";
+        $(key + "Switch").disabled =
+          busy ||
+          (key === "ai" && $("verify").disabled) ||
+          g?.type !== "Selector";
+        $(key + "Test").disabled =
+          busy ||
+          !g ||
+          !groups.some((x) =>
+            x.nodes.some((n) => n.name === leaf && n.is_real),
+          );
+        const el = $(key + "Exit"),
+          isp = $(key + "Isp");
+        el.textContent = d?.error || "点击「核验出口」查看 IP";
+        isp.textContent = key === "ai" ? "chatgpt.com" : "www.cloudflare.com";
+        isp.title = "";
+        if (!d?.ip) continue;
+        let region = d.country;
+        try {
+          region = new Intl.DisplayNames(["zh-CN"], { type: "region" }).of(
+            d.country,
+          );
+        } catch {}
+        el.textContent = (region || "未知地区") + " · " + d.ip;
+        const match = (!g || d.chain.includes(g.name)) && d.chain[0] === leaf;
+        isp.textContent =
+          (match ? "" : "实际走 " + (d.chain[0] || "未知线路") + " · ") +
+          (d.isp || "运营商未知");
+        isp.title = [isp.textContent, d.chain.join(" → "), time(d.ts)].join(
+          " / ",
+        );
+        isp.classList.toggle("mismatch", !match);
+      }
+      $("modeInfo").textContent =
+        routeMode === "rule"
+          ? "规则模式 · 分组生效"
+          : routeMode === "global"
+            ? "全局模式 · 分组选择暂不生效"
+            : "直连或其他模式 · 以实测为准";
+    }
+    async function verifyRoutes() {
+      const seq = ++checkVersion,
+        snapshot = signature();
+      const viewingAI = group()?.name === resolvedAI()?.name && !!group();
+      checkedFor = snapshot;
+      exits = {};
+      $("verify").disabled = true;
+      showRoutes();
+      try {
+        const res = await fetch("/api/exits", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-FlClash": "exits" },
+          body: "{}",
+        });
+        if (!res.ok) throw Error();
+        const d = await res.json();
+        if (seq === checkVersion && signature() === snapshot) {
+          exits = d;
+          if (
+            viewingAI &&
+            resolvedAI() &&
+            group()?.name === scopeNames.ai &&
+            resolvedAI().name !== scopeNames.ai
+          ) {
+            $("group").value = resolvedAI().name;
+            $("group").onchange();
+          }
+        }
+      } catch {
+        if (seq === checkVersion)
+          exits = {
+            default: { error: "检测失败，请重新核验" },
+            ai: { error: "检测失败，请重新核验" },
+          };
+      } finally {
+        if (seq === checkVersion) {
+          $("verify").disabled = false;
+          showRoutes();
+        }
+      }
+    }
+    $("verify").onclick = verifyRoutes;
+    for (const key of routeKeys) {
+      for (const op of ["Switch", "Test"])
+        $(key + op).onclick = () => {
+          const g = routeGroup(key);
+          if (!g || busy) return;
+          if (group() !== g) {
+            $("group").value = g.name;
+            $("group").onchange();
+          }
+          if (op === "Test") setup("single", g.leaf);
+          else setup("switch");
+        };
+    }
+    function selectedScopes() {
+      return scopeList.filter((g, i) => $("check" + i).checked);
+    }
+    function formatScope(g) {
+      const key = routeKeys.find((k) => routeGroup(k)?.name === g.name);
+      return key ? routeLabels[key] + "（" + g.name + "）" : g.name;
+    }
+    function scopePreview() {
+      let target = $("choose").value;
+      scopeList.forEach((g, i) => {
+        let cb = $("check" + i);
+        cb.disabled = !g.nodes.some((n) => n.name === target);
+        if (cb.disabled) cb.checked = false;
+        $("description" + i).textContent = cb.disabled
+          ? "此组不包含该节点"
+          : "当前选择 · " + g.now;
+      });
+      const selected = selectedScopes(),
+        names = selected.map((x) => x.name);
+      const following = groups.filter(
+        (g) =>
+          !names.includes(g.name) &&
+          g.name !== statusInfo.speedtest_probe.group &&
+          g.chain.some((n) => names.includes(n) && lookup(n).now !== target),
+      );
+      $("followers").textContent = following.length
+        ? "跟随这些组的线路也会变化，包括 " +
+          following.map((g) => g.name).join("、") +
+          "。"
+        : "";
+      $("go").disabled =
+        !selected.length || selected.every((x) => x.now === target);
+      $("go").textContent =
+        "确认切换" + (names.length ? " " + names.length + " 个组" : "");
+    }
+    function makeScopes(g) {
+      scopeList = [...new Set([g, ...routeKeys.map(routeGroup)])].filter(
+        (x) => x?.type === "Selector",
+      );
+      $("checks").innerHTML = scopeList
+        .map(
+          (x, i) =>
+            '<label><input id="check' +
+            i +
+            '" type="checkbox" ' +
+            (i === 0 ? "checked" : "") +
+            "><span>" +
+            esc(formatScope(x)) +
+            '<small id="description' +
+            i +
+            '"></small></span></label>',
+        )
+        .join("");
+      scopePreview();
+    }
+    $("checks").onchange = scopePreview;
+    $("choose").onchange = scopePreview;
+
+    function consumption(results) {
+      let ok = results.filter(
+        (r) => r.ok && typeof r.payload_bytes === "number",
+      );
+      if (!ok.length) return "";
+      let total = ok.reduce((sum, r) => sum + r.payload_bytes, 0);
+      return "　成功样本传输 " + amount(total / 1048576);
+    }
+
+    const columns = [
+      ["name", "节点"],
+      ["delay", "延迟"],
+      ["up", "↑ 最近上传"],
+      ["down", "↓ 最近下载"],
+      ["pu", "上传峰值"],
+      ["pd", "下载峰值"],
+      ["ts", "最近测速"],
+    ];
+    function render() {
+      const g = group();
+      if (!g) return;
+      $("groupSwitch").hidden = g.type !== "Selector";
+      if (signature() !== checkedFor) exits = {};
+      showRoutes();
+      const q = $("query").value.trim().toLowerCase(),
+        f = $("filter").value;
+      let list = g.nodes
+        .filter((n) => n.is_real)
+        .map((n) => ({ ...n, ...hist[n.name], delay: n.delay || null }));
+      visible = list.filter(
+        (n) =>
+          n.name.toLowerCase().includes(q) &&
+          (f === "all" ||
+            (f === "ts" ? n.ts : f === "used" ? n.pu || n.pd : !n.ts)),
+      );
+      visible.sort((a, b) => {
+        if (!sort)
+          return (
+            (b.name === g.leaf) - (a.name === g.leaf) ||
+            (b.ts || 0) - (a.ts || 0) ||
+            (b.pu || b.pd || 0) - (a.pu || a.pd || 0)
+          );
+        if (a[sort] == null || b[sort] == null)
+          return (a[sort] == null) - (b[sort] == null);
+        return (
+          (asc ? 1 : -1) *
+          (sort === "name"
+            ? a.name.localeCompare(b.name, "zh")
+            : a[sort] - b[sort])
+        );
+      });
+      $("count").textContent =
+        visible.length === list.length
+          ? list.length
+          : visible.length + " / " + list.length;
+      const maxima = ["up", "down"].map((k) =>
+        Math.max(1, ...list.map((n) => n[k] || 0)),
+      );
+      $("columns").innerHTML =
+        "<tr>" +
+        columns
+          .map(
+            ([k, v]) =>
+              '<th data-key="' +
+              k +
+              '" class="sortable ' +
+              (k === "delay" ? "latency" : "") +
+              '">' +
+              v +
+              (sort === k ? (asc ? " ↑" : " ↓") : icon("sort")) +
+              "</th>",
+          )
+          .join("") +
+        "<th>操作</th></tr>";
+      $("rows").innerHTML =
+        visible
+          .map((n, i) => {
+            let active = n.name === g.leaf;
+            return (
+              '<tr class="' +
+              (active ? "active" : "") +
+              '" data-i="' +
+              i +
+              '"><td><button class="name link" title="' +
+              esc(n.name) +
+              '">' +
+              displayName(n.name) +
+              "</button>" +
+              (n.sample === 2 ? '<span class="tag">轻测</span>' : "") +
+              (active ? '<span class="tag">本组选中</span>' : "") +
+              '</td><td class="latency">' +
+              (n.delay ? n.delay + " ms" : "—") +
+              "</td>" +
+              ["up", "down", "pu", "pd"]
+                .map(
+                  (k, j) =>
+                    '<td title="' +
+                    time(n[["up_ts", "down_ts", "tu", "td"][j]]) +
+                    '" class="' +
+                    (["up", "down"][j] || "") +
+                    '">' +
+                    rate(n[k] || null) +
+                    dropBadge(n.name, j) +
+                    (j < 2 && n[k]
+                      ? '<span class="meter"><i style="width:' +
+                        Math.max(2, (100 * n[k]) / maxima[j]) +
+                        '%"></i></span>'
+                      : "") +
+                    "</td>",
+                )
+                .join("") +
+              '<td class="muted" title="' +
+              time(n.ts) +
+              '">' +
+              (n.ts
+                ? time(n.ts)
+                    .replace(/^\d+\//, "")
+                    .slice(0, -3)
+                : "—") +
+              '</td><td><div class="op"><button class="link test">' +
+              icon("gauge") +
+              "测速</button>" +
+              (g.type !== "Selector"
+                ? ""
+                : '<button class="link switch">切换</button>') +
+              "</div></td></tr>"
+            );
+          })
+          .join("") ||
+        '<tr><td class="empty" colspan="8">' +
+          (list.length
+            ? "没有匹配的节点，请调整搜索或筛选条件。"
+            : "该策略组没有独立节点，请选择其他策略组。") +
+          "</td></tr>";
+    }
+    $("columns").onclick = (e) => {
+      let k = e.target.dataset.key;
+      if (k) {
+        asc = k === sort ? !asc : ["name", "delay"].includes(k);
+        sort = k;
+        render();
+      }
+    };
+    $("group").onchange = () => {
+      sort = "";
+      $("filter").value = "all";
+      $("query").value = "";
+      render();
+    };
+    $("query").oninput = $("filter").onchange = render;
+    let refreshId = 0;
+    function quality(tests, direction, threshold = 50) {
+      const valid = tests.filter((t) => t[direction] != null);
+      if (!valid.length) return null;
+      const last = valid.at(-1);
+      const older = valid
+        .slice(0, -1)
+        .filter((t) => t[3] === last[3] && last[0] - t[0] <= 7 * 86400)
+        .slice(-5);
+      const v = older.map((t) => t[direction]).sort((a, b) => a - b);
+      const base = v.length
+        ? (v[Math.floor((v.length - 1) / 2)] + v[Math.floor(v.length / 2)]) / 2
+        : null;
+      const change = base ? 100 * (last[direction] / base - 1) : null;
+      return {
+        value: last[direction],
+        ts: last[0],
+        base,
+        count: v.length,
+        change,
+        alert: change != null && change <= -threshold,
+      };
+    }
+
+    let drops = new Map();
+    function renderQuality(series) {
+      const warnings = [];
+      drops.clear();
+      for (const n of series.nodes) {
+        const qs = [1, 2].map((k) => quality(n.tests, k));
+        if (n.profile === profileId) drops.set(n.name, qs);
+        qs.forEach((q, i) => {
+          if (q?.alert && Date.now() / 1000 - q.ts < 86400)
+            warnings.push(
+              n.label +
+                " · " +
+                parts(n.name).label +
+                " " +
+                (i ? "下载" : "上传") +
+                " ↓ " +
+                (-q.change).toFixed(1) +
+                "%",
+            );
+        });
+      }
+      $("quality").classList.toggle("warn", !!warnings.length);
+      $("qualityText").textContent = warnings.length
+        ? "近 24 小时测速降幅　" +
+          warnings.slice(0, 2).join("　") +
+          (warnings.length > 2 ? " 等 " + warnings.length + " 项" : "")
+        : "近 24 小时 · 暂无下降超过 50% 的可比测速记录";
+    }
+    function dropBadge(name, k) {
+      const q = drops.get(name)?.[k];
+      return q?.alert
+        ? '<span class="drop" title="此前 ' +
+            q.count +
+            " 次同模式中位数 " +
+            rate(q.base) +
+            '">↓ ' +
+            (-q.change).toFixed(1) +
+            "%</span>"
+        : "";
+    }
+    async function refresh() {
+      const id = ++refreshId;
+      try {
+        let [series, s, p, h] = await Promise.all([
+          api("quality").catch(() => null),
+          api("status"),
+          api("proxies"),
+          api("history"),
+        ]);
+        if (id !== refreshId) return;
+        let old = $("group").value;
+        const changed = profileId && profileId !== p.profile;
+        const role = routeKeys.find((k) => routeGroup(k)?.name === old);
+        if (changed) {
+          exits = {};
+          checkVersion++;
+          checkedFor = "";
+          $("query").value = "";
+          $("filter").value = "all";
+          sort = "";
+          if ($("setup").open) $("setup").close();
+          if ($("detail").open) $("detail").close();
+          notice("");
+        }
+        groups = p.groups;
+        scopeNames = p.scopes || {};
+        profileId = p.profile;
+        routeMode = p.mode;
+        if (changed && role) old = routeGroup(role)?.name || scopeNames.default;
+        if (!groups.some((g) => g.name === old))
+          old = scopeNames.default || groups.find((g) => g.real_count)?.name;
+
+        statusInfo = s;
+        hist = h.data;
+        if (series?.nodes) renderQuality(series);
+        else $("qualityText").textContent = "趋势数据暂不可用";
+        if (
+          changed ||
+          !$("group").matches(":focus") ||
+          !groups.some((g) => g.name === old)
+        ) {
+          $("group").replaceChildren(
+            ...groups.map(
+              (g) => new Option(g.name, g.name, false, g.name === old),
+            ),
+          );
+        }
+        $("state").textContent = (s.profile.label || "本机") + " · 已连接";
+        $("state").className = "online";
+        render();
+      } catch (e) {
+        if (id !== refreshId) return;
+        $("state").textContent = "连接失败";
+        $("state").className = "";
+        notice(e.message, true);
+      }
+    }
+    async function details(n) {
+      $("detailName").textContent = n.name;
+      $("peaks").innerHTML = ["pu", "pd"]
+        .map(
+          (k, i) =>
+            "<div><small>" +
+            ["上传峰值", "下载峰值"][i] +
+            "</small><b>" +
+            rate(n[k] || null) +
+            "</b><small>" +
+            time(n[i ? "td" : "tu"]) +
+            "</small></div>",
+        )
+        .join("");
+      $("historyBody").textContent = "读取中…";
+      $("detail").showModal();
+      try {
+        let h = await api("history?node=" + encodeURIComponent(n.name));
+        $("historyBody").innerHTML = h.data.length
+          ? "<table><thead><tr><th>测速时间</th><th>上传</th><th>下载</th><th>建连</th><th>测试数据</th></tr></thead><tbody>" +
+            h.data
+              .map(
+                (t) =>
+                  "<tr><td>" +
+                  time(t.ts) +
+                  "</td><td>" +
+                  rate(t.up) +
+                  "</td><td>" +
+                  rate(t.down) +
+                  "</td><td>" +
+                  t.ms +
+                  " ms</td><td>" +
+                  (t.payload == null
+                    ? "—"
+                    : (t.economy === 2 ? "轻测 " : t.economy ? "省流 " : "") +
+                      amount(t.payload / 1048576)) +
+                  "</td></tr>",
+              )
+              .join("") +
+            "</tbody></table>"
+          : '<div class="empty">这个节点还没有成功的测速记录。</div>';
+      } catch (e) {
+        $("historyBody").textContent = e.message;
+      }
+    }
+    function setup(kind, name) {
+      if (busy || !group()) return;
+      mode = kind;
+      node = name;
+      let g = group(),
+        switching = kind === "switch",
+        batch = kind === "batch",
+        route = kind === "route";
+      $("actionTitle").textContent = {
+        switch: "切换节点",
+        batch: "批量测速",
+        route: "测当前路由",
+        single: "单节点测速",
+      }[kind];
+      $("target").textContent = route
+        ? "测试 speed.cloudflare.com 实际经过的节点，可能与当前策略组不同。"
+        : g.name + (name && !switching ? " · " + name : "");
+      $("picker").hidden = !switching;
+      $("multi").hidden = !batch;
+      $("options").hidden = switching;
+      $("pattern").value = $("query").value;
+      $("choose").replaceChildren(
+        ...g.nodes.map(
+          (n) => new Option(n.name, n.name, false, n.name === (name || g.now)),
+        ),
+      );
+      $("warning").hidden =
+        switching || route || statusInfo.speedtest_probe.ready;
+      $("allow").checked = false;
+      $("allow").required = !$("warning").hidden;
+      $("go").textContent = switching ? "确认切换" : "开始测速";
+      $("duration").querySelector('[value="eco"]').disabled =
+        !statusInfo.economy;
+      if (!statusInfo.economy && $("duration").value === "eco")
+        $("duration").value = "3.5";
+      estimate();
+      $("scopePanel").hidden = !switching;
+      if (switching) {
+        $("target").textContent =
+          routeMode === "rule"
+            ? "规则模式"
+            : "当前非规则模式，分组选择可能不生效";
+        makeScopes(g);
+      }
+      $("setup").showModal();
+    }
+    $("rows").onclick = (e) => {
+      let b = e.target.closest("button");
+      if (!b) return;
+      let n = visible[b.closest("tr").dataset.i];
+      if (b.classList.contains("name")) details(n);
+      else setup(b.classList.contains("test") ? "single" : "switch", n.name);
+    };
+
+    $("groupSwitch").onclick = () => setup("switch");
+    $("route").onclick = () => setup("route");
+    $("batch").onclick = () => setup("batch");
+    function summary(r) {
+      if (!r.ok) throw Error(r.error || "测速失败");
+      return (
+        (r.node || "未知出口") +
+        "　↑ " +
+        (r.up_bps ? rate(r.up_bps) : "—") +
+        "　↓ " +
+        (r.down_bps ? rate(r.down_bps) : "—") +
+        consumption([r]) +
+        (r.saved ? "　已保存" : "　未保存，请检查实际出口和历史库")
+      );
+    }
+    async function batchTest(params) {
+      let response = await fetch("/api/speed/batch/stream?" + params, {
+        headers: { "X-FlClash": "speed" },
+      });
+      if (!response.ok) throw Error((await response.json()).error);
+      let reader = response.body
+          .pipeThrough(new TextDecoderStream())
+          .getReader(),
+        buf = "";
+      while (true) {
+        let { done, value } = await reader.read();
+        if (done) throw Error("测速连接中断");
+        buf += value;
+        while (buf.includes("\n\n")) {
+          let i = buf.indexOf("\n\n"),
+            [event, line] = buf.slice(0, i).split("\n");
+          buf = buf.slice(i + 2);
+          let d = JSON.parse(line.slice(6));
+          switch (event.slice(7)) {
+            case "error":
+              throw Error(d.error);
+            case "stage":
+              notice(
+                "正在检查 " + d.total_candidates + " 个节点的延迟…",
+                false,
+                true,
+              );
+              break;
+            case "testing":
+              notice(
+                "正在测速 " + d.index + " / " + d.total + "　" + d.node,
+                false,
+                true,
+              );
+              break;
+            case "result":
+              hist = (await api("history")).data;
+              render();
+              break;
+            case "done":
+              if (d.cancelled) return notice("已停止，已完成的记录保留。");
+              if (mode === "single") return notice(summary(d.results[0]));
+              sort = params.get("down_only") === "1" ? "down" : "up";
+              asc = false;
+              let saved = d.results.filter((r) => r.ok && r.saved).length;
+              return notice(
+                "已保存 " +
+                  saved +
+                  " / " +
+                  d.tested +
+                  " 个节点的测速结果。" +
+                  (d.best ? "本轮最快 · " + d.best.node : "请检查线路。") +
+                  consumption(d.results),
+                !saved,
+              );
+          }
+        }
+      }
+    }
+    async function run(fn) {
+      if (busy) return;
+      busy = true;
+      refreshId++;
+      showRoutes();
+      let controls = ["route", "group", "batch", "ping"];
+      controls.forEach((k) => ($(k).disabled = true));
+      try {
+        await fn();
+      } catch (e) {
+        notice(e.message, true);
+      } finally {
+        await refresh();
+        busy = false;
+        controls.forEach((k) => ($(k).disabled = false));
+        showRoutes();
+      }
+    }
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      $("setup").close();
+      run(async () => {
+        let g = group().name,
+          dir = $("direction").value,
+          economy = $("duration").value === "eco",
+          duration = economy ? 3.5 : +$("duration").value;
+        if (mode === "switch") {
+          const chosen = selectedScopes();
+          const d = await api("proxies/use", {
+            groups: chosen.map((x) => x.name),
+            profile: profileId,
+            expected: Object.fromEntries(chosen.map((x) => [x.name, x.now])),
+            node: $("choose").value,
+          });
+          checkedFor = "";
+          return notice(
+            "内核已确认 · " +
+              chosen.map(formatScope).join("、") +
+              " → " +
+              d.now +
+              (d.related.length
+                ? "。跟随变化的组有 " + d.related.join("、")
+                : "") +
+              "。已有连接可能沿用原线路。",
+          );
+        }
+        notice("正在测速，请稍候…");
+        if (mode === "route")
+          return notice(
+            summary(
+              await api("speed/current", {
+                duration,
+                economy,
+                up_only: dir === "up",
+                down_only: dir === "down",
+              }),
+            ),
+          );
+        let params = new URLSearchParams({
+          group: g,
+          top: mode === "single" ? 1 : $("limit").value,
+          economy: +economy,
+          max_factor: mode === "batch" ? $("cap").value : 0,
+          duration,
+          allow_live: +$("allow").checked,
+          up_only: +(dir === "up"),
+          down_only: +(dir === "down"),
+          sort: dir === "down" ? "down" : "up",
+        });
+        if (mode === "single") params.set("node", node);
+        else
+          params.set(
+            "filter",
+            $("pattern")
+              .value.split("|")
+              .map((x) => x.trim().replace(/[.*+?^$(){}[\]\\]/g, "\\$&"))
+              .filter(Boolean)
+              .join("|"),
+          );
+        await batchTest(params);
+      });
+    };
+    $("stop").onclick = async () => {
+      await api("speed/cancel", {});
+      notice("正在停止，等待当前请求结束…");
+    };
+    $("ping").onclick = () =>
+      run(async () => {
+        if (
+          !confirm(
+            "将对组内 " +
+              group().real_count +
+              " 个节点发起小请求，仅测延迟。握手和响应也会消耗流量，继续吗？",
+          )
+        )
+          return;
+        notice("正在测量组内节点延迟…");
+        let r = await api("proxies/delay", { group: group().name });
+        notice(r.available + " / " + r.total + " 个节点可用");
+        sort = "delay";
+        asc = true;
+      });
+    function showLinks() {
+      let k = $("order").value,
+        q = $("host").value.toLowerCase();
+      let list = connections
+        .filter((c) => (c.host + c.node).toLowerCase().includes(q))
+        .sort((a, b) => b[k] - a[k]);
+      $("total").textContent = list.length + " 条";
+      $("links").innerHTML = list
+        .map(
+          (c) =>
+            '<tr><td title="' +
+            esc(c.rule) +
+            '">' +
+            esc(c.host) +
+            '</td><td title="' +
+            esc(c.chains.join(" → ")) +
+            '">' +
+            esc(c.node) +
+            '</td><td class="up">' +
+            rate(c.up_rate) +
+            '</td><td class="down">' +
+            rate(c.down_rate) +
+            "</td><td>" +
+            rate(c.upload, false) +
+            "</td><td>" +
+            rate(c.download, false) +
+            '</td><td><button data-id="' +
+            esc(c.id) +
+            '" class="link">断开</button></td></tr>',
+        )
+        .join("");
+    }
+    async function poll() {
+      if (!$("connections").hidden && !document.hidden) {
+        try {
+          connections = (await api("connections")).connections;
+          showLinks();
+        } catch (e) {
+          notice(e.message, true);
+        }
+      }
+    }
+    $("order").onchange = $("host").oninput = showLinks;
+    $("links").onclick = async (e) => {
+      let id = e.target.dataset.id;
+      if (id && confirm("断开这条连接？")) {
+        try {
+          await api("connections/close", { id });
+          poll();
+        } catch (e) {
+          notice(e.message, true);
+        }
+      }
+    };
+    for (let id of ["live", "home"])
+      $(id).onclick = () => {
+        let live = id === "live";
+        $("title").textContent = $(id).textContent;
+        $("live").classList.toggle("on", live);
+        $("home").classList.toggle("on", !live);
+        $("connections").hidden = !live;
+        $("nodes").hidden = live;
+        poll();
+      };
+    const series = { up: [], down: [] },
+      stream = new EventSource("/api/traffic/stream");
+    stream.addEventListener("traffic", (e) => {
+      let d = JSON.parse(e.data);
+      for (let k of ["up", "down"]) {
+        series[k].push(d[k]);
+        if (series[k].length > 60) series[k].shift();
+      }
+      for (let k of ["up", "down"]) {
+        let a = series[k];
+        $(k).innerHTML = rate(d[k], true, true);
+        let max = Math.max(...series.up, ...series.down, d.up, d.down, 1),
+          points = a
+            .map(
+              (v, i) => (60 - a.length + i) * 10 + "," + (52 - (v / max) * 48),
+            )
+            .join(" "),
+          color = k === "up" ? "#795be2" : "#0cac98",
+          svg = $(k + "Chart");
+        svg.setAttribute("viewBox", "0 0 590 56");
+        svg.setAttribute("preserveAspectRatio", "none");
+        svg.innerHTML =
+          '<polygon fill="' +
+          color +
+          '" opacity=".09" points="' +
+          (60 - a.length) * 10 +
+          ",56 " +
+          points +
+          ' 590,56"/><polyline fill="none" stroke="' +
+          color +
+          '" vector-effect="non-scaling-stroke" stroke-width="2" stroke-linejoin="round" points="' +
+          points +
+          '"/>';
+      }
+    });
+    stream.onerror = () => {
+      for (let k of ["up", "down"]) {
+        series[k] = [];
+        $(k + "Chart").replaceChildren();
+        $(k).textContent = "—";
+      }
+    };
+    refresh();
+    setInterval(poll, 2000);
+    setInterval(() => {
+      if (!busy && !document.hidden && !document.querySelector("dialog[open]"))
+        refresh();
+    }, 15000);
+    let bestTimer,
+      previewTimer,
+      previewSeq = 0,
+      canRun = false,
+      comparing = false;
+    function bestBody() {
+      return {
+        profile: $("bestProfile").value,
+        node: $("bestNode").value,
+        mode: $("bestMode").value,
+        role: $("bestRole").value,
+        metric: $("bestMetric").value,
+        budget: +$("bestBudget").value,
+        auto: $("bestAuto").checked,
+      };
+    }
+    function bestButton() {
+      $("bestGo").textContent = comparing
+        ? "选优进行中…"
+        : $("bestAuto").checked
+          ? "一键选优并应用"
+          : "只比较，不切换";
+      $("bestGo").disabled = comparing || !canRun;
+    }
+    function bestOptions() {
+      const latency = $("bestMode").value === "latency";
+      $("bestAuto").disabled =
+        $("bestMetric").disabled =
+        $("bestBudget").disabled =
+          latency;
+      $("presets").hidden = latency;
+      if (latency) $("bestAuto").checked = false;
+      const seq = ++previewSeq;
+      clearTimeout(previewTimer);
+      canRun = false;
+      bestButton();
+      if (!$("bestBudget").checkValidity()) {
+        $("bestCost").textContent = "请输入 0.25 到 16384 MiB，步长 0.25";
+        return;
+      }
+      $("bestCost").textContent = "计算名额中…";
+      previewTimer = setTimeout(async () => {
+        try {
+          const r = await fetch("/api/best/preview", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-FlClash": "best",
+            },
+            body: JSON.stringify(bestBody()),
+          });
+          const d = await r.json();
+          if (seq !== previewSeq) return;
+          if (!r.ok) throw Error(d.error);
+          canRun = d.count > 0;
+          if (latency) {
+            $("bestCost").textContent = d.probes
+              ? "仅检测 " + d.probes + " 个节点的延迟，会产生少量请求流量。"
+              : "没有匹配的节点或独立分组";
+            bestButton();
+            return;
+          }
+          $("bestCost").innerHTML =
+            "<b>" +
+            (canRun
+              ? "首轮预计 " +
+                d.count +
+                " 个 · 预留 " +
+                amount(d.reserved / 1048576)
+              : "没有可用名额，请检查独立分组、候选与日月额度") +
+            "</b>" +
+            d.groups
+              .map(
+                (g) =>
+                  '<div style="display:flex;justify-content:space-between;gap:6px;margin-top:5px;overflow-wrap:anywhere;color:' +
+                  (g.count ? "#414865" : "#994316") +
+                  '"><span>' +
+                  esc(g.label) +
+                  '</span><b style="white-space:nowrap">' +
+                  g.count +
+                  " 个</b></div>",
+              )
+              .join("") +
+            "<small>本轮有效上限 " +
+            amount(d.limit / 1048576) +
+            " · 延迟预筛 " +
+            d.probes +
+            " 个 · 首轮全测约 " +
+            amount(d.full / 1048576) +
+            " · 追加阶段按余额分配" +
+            " · 计划中 " +
+            d.unknown +
+            " 个倍率未知</small>";
+          bestButton();
+        } catch (err) {
+          if (seq === previewSeq) $("bestCost").textContent = err.message;
+        }
+      }, 200);
+    }
+    function drawBest(d) {
+      clearTimeout(bestTimer);
+      comparing = !!d.running;
+      bestButton();
+      $("halt").hidden = !d.running;
+      $("bestUsage").textContent = d.limit
+        ? (d.running ? "当前" : "上轮") +
+          "已尝试 " +
+          d.attempts +
+          " 个 · 计入预算 " +
+          amount(d.charged / 1048576) +
+          " / " +
+          amount(d.limit / 1048576)
+        : "";
+      $("bestStatus").textContent = d.message || "";
+      $("bestStatus").style.color = d.error ? "#ad3424" : "#47426b";
+      $("bestResults").innerHTML =
+        (d.results || [])
+          .map(
+            (r, i) =>
+              '<div style="padding:12px 0;border-bottom:1px solid #e6e8ee;overflow-wrap:anywhere"><b>' +
+              (d.running ? "" : i + 1 + ". ") +
+              esc(r.node) +
+              '</b><small style="display:block">' +
+              esc(r.label) +
+              " · " +
+              (r.stage === "latency"
+                ? "延迟检测</small>" + r.delay + " ms</div>"
+                : ({
+                    quick: "省流",
+                    light: "轻测",
+                    full: "精测",
+                    repeat: "复测",
+                  }[r.stage] || "") +
+                  " × " +
+                  r.rounds +
+                  '</small><span class="up">↑ ' +
+                  rate(r.up_bps) +
+                  '</span>　<span class="down">↓ ' +
+                  rate(r.down_bps) +
+                  "</span>　" +
+                  r.delay +
+                  " ms</div>"),
+          )
+          .join("") +
+        "<p>" +
+        esc((d.skipped || []).join(" · ")) +
+        "</p>";
+      if (d.running) bestTimer = setTimeout(() => pollBest(true), 1100);
+      else if (d.message) {
+        notice(d.message, d.error);
+        refresh();
+      }
+    }
+    async function pollBest(ongoing) {
+      try {
+        const d = await api("best");
+        if (ongoing || d.running || d.message) drawBest(d);
+      } catch (e) {
+        $("bestStatus").textContent = e.message;
+        if (ongoing) bestTimer = setTimeout(() => pollBest(true), 2500);
+      }
+    }
+    let inventory = [],
+      invSeq = 0;
+    function listNodes() {
+      const profile = inventory.find((v) => v.id === $("bestProfile").value);
+      $("bestNode").replaceChildren(
+        new Option("全部候选", ""),
+        ...(profile?.nodes || []).map((n) => new Option(n, n)),
+      );
+      $("bestNode").disabled = !profile;
+      bestOptions();
+    }
+    async function loadProfiles() {
+      const seq = ++invSeq;
+      ++previewSeq;
+      clearTimeout(previewTimer);
+      canRun = false;
+      bestButton();
+      $("bestCost").textContent = "读取候选中…";
+      $("bestProfile").disabled = $("bestNode").disabled = true;
+      try {
+        const r = await fetch("/inventory", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: $("bestRole").value }),
+        });
+        const items = await r.json();
+        if (seq !== invSeq) return;
+        if (!r.ok) throw Error(items.error);
+        inventory = items;
+        $("bestProfile").replaceChildren(
+          new Option("全部订阅", ""),
+          ...items.map(
+            (v) => new Option(v.label + " · " + v.nodes.length, v.id),
+          ),
+        );
+        $("bestProfile").disabled = false;
+        listNodes();
+      } catch (e) {
+        $("bestCost").textContent = e.message;
+      }
+    }
+    $("bestProfile").onchange = listNodes;
+    $("bestNode").onchange = bestOptions;
+    $("bestRole").onchange = loadProfiles;
+    $("best").onclick = () => {
+      if (busy) return;
+      $("bestAuto").checked = false;
+      loadProfiles();
+      $("bestDialog").showModal();
+      pollBest(false);
+    };
+    $("bestBudget").value = localStorage.getItem("bestBudget") || "4.5";
+    $("bestBudget").oninput =
+      $("bestMode").onchange =
+      $("bestMetric").onchange =
+        bestOptions;
+    $("bestAuto").onchange = bestButton;
+    $("presets").onclick = (e) => {
+      if (e.target.tagName === "BUTTON") {
+        $("bestBudget").value = e.target.textContent;
+        bestOptions();
+      }
+    };
+    $("bestForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!canRun || comparing) return;
+      comparing = true;
+      bestButton();
+      localStorage.setItem("bestBudget", $("bestBudget").value);
+      try {
+        const r = await fetch("/api/best", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-FlClash": "best" },
+          body: JSON.stringify(bestBody()),
+        });
+        const result = await r.json();
+        if (!r.ok) throw Error(result.error);
+        drawBest(result);
+      } catch (err) {
+        $("bestStatus").textContent = err.message;
+        comparing = false;
+        bestButton();
+      }
+    };
+  </script>
+</html>
